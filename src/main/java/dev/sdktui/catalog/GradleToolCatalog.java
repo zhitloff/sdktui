@@ -69,8 +69,8 @@ public final class GradleToolCatalog implements ToolCatalog {
             }
             String filename = filenameFromUrl(download, "gradle-" + release.version() + "-bin.zip");
             String channel = !Boolean.TRUE.equals(release.finalRelease())
-                    || notBlank(release.rcFor())
-                    || notBlank(release.milestoneFor())
+                    || CatalogSupport.notBlank(release.rcFor())
+                    || CatalogSupport.notBlank(release.milestoneFor())
                     ? "pre-release"
                     : "stable";
 
@@ -103,10 +103,6 @@ public final class GradleToolCatalog implements ToolCatalog {
             // Fall back to the conventional name below.
         }
         return fallback;
-    }
-
-    private static boolean notBlank(String value) {
-        return value != null && !value.isBlank();
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)

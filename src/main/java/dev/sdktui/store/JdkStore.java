@@ -76,7 +76,7 @@ public final class JdkStore {
     public void delete(String id) {
         Path directory = directory(id);
         try {
-            deleteRecursively(directory);
+            StoreSupport.deleteRecursively(directory);
         } catch (IOException e) {
             throw new UncheckedIOException("cannot delete " + directory, e);
         }
@@ -88,7 +88,7 @@ public final class JdkStore {
     }
 
     public Path directory(String id) {
-        requireSingleSegment(id, "JDK id");
+        StoreSupport.requireSingleSegment(id, "JDK id");
         return paths.jdks().resolve(id);
     }
 
@@ -142,28 +142,6 @@ public final class JdkStore {
             }
         }
         return new IdParts(value, "");
-    }
-
-    private static void requireSingleSegment(String id, String label) {
-        if (id == null
-                || id.isBlank()
-                || id.equals(".")
-                || id.equals("..")
-                || id.contains("/")
-                || id.contains("\\")) {
-            throw new IllegalArgumentException("invalid " + label + ": " + id);
-        }
-    }
-
-    private static void deleteRecursively(Path root) throws IOException {
-        if (!Files.exists(root)) {
-            return;
-        }
-        try (Stream<Path> stream = Files.walk(root)) {
-            for (Path path : stream.sorted(Comparator.reverseOrder()).toList()) {
-                Files.deleteIfExists(path);
-            }
-        }
     }
 
     public record IdParts(String distro, String version) {

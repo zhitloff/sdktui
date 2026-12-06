@@ -68,7 +68,7 @@ public final class MavenToolCatalog implements ToolCatalog {
     private ToolVersion toVersion(String version) {
         String filename = "apache-maven-" + version + "-bin.zip";
         String download = properties.mavenBaseUrl() + GROUP_PATH + "/"
-                + FoojayJdkCatalog.encodePath(version) + "/" + filename;
+                + CatalogSupport.encodePath(version) + "/" + filename;
         return new ToolVersion(
                 version,
                 channelForMaven(version),

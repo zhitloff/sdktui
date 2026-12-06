@@ -3,15 +3,12 @@ package dev.sdktui.catalog;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.net.URI;
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorCompletionService;
@@ -21,7 +18,6 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
@@ -50,7 +46,6 @@ public final class AdoptiumJdkCatalog implements JdkCatalog {
     private static final int MAX_PAGES = 10;
     private static final int PARALLEL_REQUESTS = 6;
     private static final long INITIAL_LOAD_TIMEOUT_SECONDS = 6;
-    private static final Set<Integer> LTS_FEATURES = Set.of(8, 11, 17, 21, 25);
     private static final Pattern RELEASE_VERSION =
             Pattern.compile("^(\\d+)\\+([0-9]+)(-ea.*)?$");
 
@@ -75,9 +70,9 @@ public final class AdoptiumJdkCatalog implements JdkCatalog {
         }
 
         Platform platform = Platform.current();
-        String os = firstNonBlank(filters.os(), platform.os());
-        String arch = firstNonBlank(filters.arch(), platform.arch());
-        String archive = firstNonBlank(filters.archive(), platform.archive());
+        String os = CatalogSupport.firstNonBlank(filters.os(), platform.os());
+        String arch = CatalogSupport.firstNonBlank(filters.arch(), platform.arch());
+        String archive = CatalogSupport.firstNonBlank(filters.archive(), platform.archive());
         String adoptiumOs = adoptiumOs(os);
         String adoptiumArch = adoptiumArch(arch);
         if (adoptiumOs == null || adoptiumArch == null) {
@@ -136,11 +131,12 @@ public final class AdoptiumJdkCatalog implements JdkCatalog {
         query.put("heap_size", "normal");
         query.put("vendor", "eclipse");
         URI uri = URI.create(baseUrl + API + "/assets/release_name/eclipse/"
-                + encodePath(releaseName) + "?" + encode(query));
+                + CatalogSupport.encodePath(releaseName) + "?"
+                + CatalogSupport.encode(query));
         AdoptiumRelease release = http.getJson(uri, AdoptiumRelease.class, METADATA_LIMIT);
         AdoptiumBinary binary = bestBinary(release, arch, os, archive);
         if (binary == null || binary.packageInfo() == null
-                || !notBlank(binary.packageInfo().link())) {
+                || !CatalogSupport.notBlank(binary.packageInfo().link())) {
             throw new FetchException("no " + archive + " archive for " + releaseName, false);
         }
         JdkDetail detail = toDetail(binary.packageInfo());
@@ -293,7 +289,7 @@ public final class AdoptiumJdkCatalog implements JdkCatalog {
                     throw new FetchException("catalog request interrupted", e, false);
                 } catch (ExecutionException e) {
                     IOException failure = unwrap(e);
-                    if (!isNotFound(failure)) {
+                    if (!CatalogSupport.isNotFound(failure)) {
                         lastError = failure;
                     }
                 }
@@ -319,7 +315,7 @@ public final class AdoptiumJdkCatalog implements JdkCatalog {
         try {
             return fetchPage(feature, releaseType, page, pageSize, os, arch);
         } catch (FetchException e) {
-            if (isNotFound(e)) {
+            if (CatalogSupport.isNotFound(e)) {
                 return List.of();
             }
             throw e;
@@ -339,7 +335,7 @@ public final class AdoptiumJdkCatalog implements JdkCatalog {
         query.put("page_size", String.valueOf(pageSize));
         query.put("sort_order", "DESC");
         URI uri = URI.create(baseUrl + API + "/assets/feature_releases/"
-                + feature + "/" + releaseType + "?" + encode(query));
+                + feature + "/" + releaseType + "?" + CatalogSupport.encode(query));
         List<AdoptiumRelease> releases =
                 http.getJson(uri, new TypeReference<List<AdoptiumRelease>>() {
                 }, METADATA_LIMIT);
@@ -362,7 +358,7 @@ public final class AdoptiumJdkCatalog implements JdkCatalog {
             return null;
         }
         AdoptiumPackage pkg = binary.packageInfo();
-        if (!notBlank(pkg.link())) {
+        if (!CatalogSupport.notBlank(pkg.link())) {
             return null;
         }
         String javaVersion = normalizeVersion(release.resolvedVersion(), release.releaseName());
@@ -396,7 +392,7 @@ public final class AdoptiumJdkCatalog implements JdkCatalog {
                 pkg.name(),
                 pkg.link(),
                 pkg.checksum(),
-                notBlank(pkg.checksum()) ? "sha256" : null,
+                CatalogSupport.notBlank(pkg.checksum()) ? "sha256" : null,
                 pkg.checksumLink(),
                 pkg.signatureLink());
     }
@@ -410,17 +406,20 @@ public final class AdoptiumJdkCatalog implements JdkCatalog {
             if (binary == null || binary.packageInfo() == null) {
                 continue;
             }
-            if (!notBlank(binary.packageInfo().link())
-                    || !notBlank(binary.packageInfo().name())) {
+            if (!CatalogSupport.notBlank(binary.packageInfo().link())
+                    || !CatalogSupport.notBlank(binary.packageInfo().name())) {
                 continue;
             }
-            if (notBlank(binary.architecture()) && !binary.architecture().equalsIgnoreCase(arch)) {
+            if (CatalogSupport.notBlank(binary.architecture())
+                    && !binary.architecture().equalsIgnoreCase(arch)) {
                 continue;
             }
-            if (notBlank(binary.os()) && !binary.os().equalsIgnoreCase(os)) {
+            if (CatalogSupport.notBlank(binary.os())
+                    && !binary.os().equalsIgnoreCase(os)) {
                 continue;
             }
-            if (notBlank(binary.imageType()) && !"jdk".equalsIgnoreCase(binary.imageType())) {
+            if (CatalogSupport.notBlank(binary.imageType())
+                    && !"jdk".equalsIgnoreCase(binary.imageType())) {
                 continue;
             }
             if (archive != null && !archive.isEmpty()
@@ -434,7 +433,7 @@ public final class AdoptiumJdkCatalog implements JdkCatalog {
     }
 
     private static String releaseType(AdoptiumRelease release, String javaVersion) {
-        if (notBlank(release.releaseType())) {
+        if (CatalogSupport.notBlank(release.releaseType())) {
             return release.releaseType().toLowerCase(Locale.ROOT);
         }
         return JavaVersion.parse(javaVersion).ea() ? "ea" : "ga";
@@ -444,7 +443,7 @@ public final class AdoptiumJdkCatalog implements JdkCatalog {
         if (version != null && "LTS".equalsIgnoreCase(version.optional())) {
             return "lts";
         }
-        if (major != null && LTS_FEATURES.contains(major)) {
+        if (major != null && CatalogSupport.LTS_FEATURES.contains(major)) {
             return "lts";
         }
         return null;
@@ -508,17 +507,6 @@ public final class AdoptiumJdkCatalog implements JdkCatalog {
         };
     }
 
-    private static String firstNonBlank(String first, String second) {
-        if (notBlank(first)) {
-            return first;
-        }
-        return second;
-    }
-
-    private static boolean notBlank(String value) {
-        return value != null && !value.isBlank();
-    }
-
     private static IOException unwrap(ExecutionException exception) {
         Throwable cause = exception.getCause();
         if (cause instanceof IOException io) {
@@ -528,26 +516,6 @@ public final class AdoptiumJdkCatalog implements JdkCatalog {
             return unchecked.getCause();
         }
         return new FetchException("catalog request failed", cause, false);
-    }
-
-    private static boolean isNotFound(IOException exception) {
-        return exception instanceof FetchException
-                && exception.getMessage() != null
-                && exception.getMessage().startsWith("HTTP 404");
-    }
-
-    static String encode(Map<String, String> values) {
-        return values.entrySet().stream()
-                .map(entry -> urlEncode(entry.getKey()) + "=" + urlEncode(entry.getValue()))
-                .collect(Collectors.joining("&"));
-    }
-
-    static String encodePath(String value) {
-        return URLEncoder.encode(value, StandardCharsets.UTF_8).replace("+", "%20");
-    }
-
-    private static String urlEncode(String value) {
-        return URLEncoder.encode(value, StandardCharsets.UTF_8);
     }
 
     private record FeatureRequest(int feature, String releaseType) {

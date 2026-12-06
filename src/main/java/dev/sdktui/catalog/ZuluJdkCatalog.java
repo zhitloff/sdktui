@@ -8,7 +8,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
@@ -17,7 +16,6 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import tools.jackson.core.type.TypeReference;
 
 import dev.sdktui.config.CatalogProperties;
-import dev.sdktui.domain.DistroAliases;
 import dev.sdktui.domain.JavaVersion;
 import dev.sdktui.domain.Platform;
 import dev.sdktui.fetch.HttpFetcher;
@@ -31,7 +29,6 @@ public final class ZuluJdkCatalog implements JdkCatalog {
     private static final int METADATA_LIMIT = 32 * 1024 * 1024;
     private static final int PAGE_SIZE = 1000;
     private static final int MAX_PAGES = 5;
-    private static final Set<Integer> LTS_FEATURES = Set.of(8, 11, 17, 21, 25);
 
     private final HttpFetcher http;
     private final String baseUrl;
@@ -43,7 +40,7 @@ public final class ZuluJdkCatalog implements JdkCatalog {
 
     public ZuluJdkCatalog(HttpFetcher http, String baseUrl) {
         this.http = Objects.requireNonNull(http, "http");
-        this.baseUrl = normalize(Objects.requireNonNull(baseUrl, "baseUrl"));
+        this.baseUrl = CatalogSupport.normalizeBaseUrl(baseUrl);
     }
 
     public ZuluJdkCatalog(HttpFetcher http, CatalogProperties properties, String baseUrl) {
@@ -58,9 +55,9 @@ public final class ZuluJdkCatalog implements JdkCatalog {
         }
 
         Platform platform = Platform.current();
-        String os = firstNonBlank(filters.os(), platform.os());
-        String arch = firstNonBlank(filters.arch(), platform.arch());
-        String archive = firstNonBlank(filters.archive(), platform.archive());
+        String os = CatalogSupport.firstNonBlank(filters.os(), platform.os());
+        String arch = CatalogSupport.firstNonBlank(filters.arch(), platform.arch());
+        String archive = CatalogSupport.firstNonBlank(filters.archive(), platform.archive());
         String zuluOs = zuluOs(os);
         String zuluArch = zuluArch(arch);
         if (zuluOs == null || zuluArch == null) {
@@ -109,13 +106,13 @@ public final class ZuluJdkCatalog implements JdkCatalog {
         if (uuid.isBlank()) {
             throw new IllegalArgumentException("not a Zulu package id: " + id);
         }
-        URI uri = URI.create(baseUrl + API + "/" + FoojayJdkCatalog.encodePath(uuid));
+        URI uri = URI.create(baseUrl + API + "/" + CatalogSupport.encodePath(uuid));
         ZuluPackage item = http.getJson(uri, ZuluPackage.class, METADATA_LIMIT);
         JdkDetail detail = new JdkDetail(
                 item.name(),
                 item.downloadUrl(),
                 item.sha256(),
-                notBlank(item.sha256()) ? "sha256" : null,
+                CatalogSupport.notBlank(item.sha256()) ? "sha256" : null,
                 null,
                 null);
         details.put(id, detail);
@@ -169,7 +166,7 @@ public final class ZuluJdkCatalog implements JdkCatalog {
                 query.put("lib_c_type", "glibc");
             }
 
-            URI uri = URI.create(baseUrl + API + "/?" + FoojayJdkCatalog.encode(query));
+            URI uri = URI.create(baseUrl + API + "/?" + CatalogSupport.encode(query));
             List<ZuluPackage> batch = http.getJson(
                     uri, new TypeReference<List<ZuluPackage>>() {
                     }, METADATA_LIMIT);
@@ -225,7 +222,7 @@ public final class ZuluJdkCatalog implements JdkCatalog {
                 major,
                 javaVersion,
                 item.releaseStatus() == null ? "ga" : item.releaseStatus(),
-                LTS_FEATURES.contains(major) ? "lts" : null,
+                CatalogSupport.ltsTerm(major),
                 "jdk",
                 archive,
                 os,
@@ -251,8 +248,7 @@ public final class ZuluJdkCatalog implements JdkCatalog {
     }
 
     private static boolean supports(String distro) {
-        String value = DistroAliases.apiValue(distro);
-        return value.isEmpty() || DISTRIBUTION.equals(value);
+        return CatalogSupport.supports(distro, DISTRIBUTION);
     }
 
     private static String zuluOs(String os) {
@@ -271,22 +267,6 @@ public final class ZuluJdkCatalog implements JdkCatalog {
             case "x86", "i386", "i686" -> "x86";
             default -> null;
         };
-    }
-
-    private static String firstNonBlank(String first, String second) {
-        return notBlank(first) ? first : second;
-    }
-
-    private static boolean notBlank(String value) {
-        return value != null && !value.isBlank();
-    }
-
-    private static String normalize(String value) {
-        String result = value.trim();
-        while (result.endsWith("/")) {
-            result = result.substring(0, result.length() - 1);
-        }
-        return result;
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)

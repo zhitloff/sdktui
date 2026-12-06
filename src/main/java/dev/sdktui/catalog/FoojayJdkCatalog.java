@@ -2,14 +2,11 @@ package dev.sdktui.catalog;
 
 import java.io.IOException;
 import java.net.URI;
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.stream.Collectors;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
@@ -69,30 +66,32 @@ public final class FoojayJdkCatalog implements JdkCatalog {
             query.put("release_status", "ga");
         }
 
-        URI uri = URI.create(baseUrl + API + "/packages?" + encode(query));
+        URI uri = URI.create(baseUrl + API + "/packages?" + CatalogSupport.encode(query));
         SearchResponse response = http.getJson(uri, SearchResponse.class, METADATA_LIMIT);
         List<JdkPackage> packages = response.result() == null ? List.of() : response.result();
 
         List<JdkPackage> out = new ArrayList<>(packages.size());
         String finalLibc = libc;
         for (JdkPackage item : packages) {
-            if (notBlank(item.os()) && !item.os().equalsIgnoreCase(os)) {
+            if (CatalogSupport.notBlank(item.os()) && !item.os().equalsIgnoreCase(os)) {
                 continue;
             }
-            if (notBlank(item.archiveType()) && !item.archiveType().equalsIgnoreCase(archive)) {
+            if (CatalogSupport.notBlank(item.archiveType())
+                    && !item.archiveType().equalsIgnoreCase(archive)) {
                 continue;
             }
-            if (finalLibc != null && notBlank(item.libC()) && !item.libC().equalsIgnoreCase(finalLibc)) {
+            if (finalLibc != null && CatalogSupport.notBlank(item.libC())
+                    && !item.libC().equalsIgnoreCase(finalLibc)) {
                 continue;
             }
-            if (filters.arch() != null && notBlank(item.arch())
+            if (filters.arch() != null && CatalogSupport.notBlank(item.arch())
                     && !item.arch().equalsIgnoreCase(filters.arch())) {
                 continue;
             }
             if (!version.isEmpty() && !JavaVersion.parse(item.javaVersion()).matches(version)) {
                 continue;
             }
-            if (notBlank(item.releaseStatus())) {
+            if (CatalogSupport.notBlank(item.releaseStatus())) {
                 boolean ga = item.releaseStatus().equalsIgnoreCase("ga");
                 boolean ea = item.releaseStatus().equalsIgnoreCase("ea");
                 if (!ga && !(filters.ea() && ea)) {
@@ -106,7 +105,7 @@ public final class FoojayJdkCatalog implements JdkCatalog {
 
     @Override
     public JdkDetail detail(String id) throws IOException {
-        URI uri = URI.create(baseUrl + API + "/ids/" + encodePath(id));
+        URI uri = URI.create(baseUrl + API + "/ids/" + CatalogSupport.encodePath(id));
         DetailResponse response = http.getJson(uri, DetailResponse.class, METADATA_LIMIT);
         if (response.result() == null || response.result().isEmpty()) {
             throw new FetchException("package " + id + " not found", false);
@@ -119,24 +118,6 @@ public final class FoojayJdkCatalog implements JdkCatalog {
         URI uri = URI.create(baseUrl + API + "/distributions");
         DistributionsResponse response = http.getJson(uri, DistributionsResponse.class, METADATA_LIMIT);
         return response.result() == null ? List.of() : List.copyOf(response.result());
-    }
-
-    static String encode(Map<String, String> values) {
-        return values.entrySet().stream()
-                .map(entry -> urlEncode(entry.getKey()) + "=" + urlEncode(entry.getValue()))
-                .collect(Collectors.joining("&"));
-    }
-
-    static String encodePath(String value) {
-        return URLEncoder.encode(value, StandardCharsets.UTF_8).replace("+", "%20");
-    }
-
-    private static String urlEncode(String value) {
-        return URLEncoder.encode(value, StandardCharsets.UTF_8);
-    }
-
-    private static boolean notBlank(String value) {
-        return value != null && !value.isBlank();
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)

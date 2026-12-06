@@ -13,7 +13,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import java.util.regex.Matcher;
@@ -40,7 +39,6 @@ public final class GithubReleaseJdkCatalog implements JdkCatalog {
     private static final int PAGE_SIZE = 100;
     private static final int MAX_PAGES = 3;
     private static final Duration CACHE_TTL = Duration.ofMinutes(30);
-    private static final Set<Integer> LTS_FEATURES = Set.of(8, 11, 17, 21, 25);
 
     private static final List<String> EXCLUDED = List.of(
             "sha256", "sha512", "sha1", "md5", "symbols", "debug", "static",
@@ -63,7 +61,7 @@ public final class GithubReleaseJdkCatalog implements JdkCatalog {
     public GithubReleaseJdkCatalog(
             HttpFetcher http, String apiBaseUrl, GithubVendor vendor, Duration cacheTtl) {
         this.http = Objects.requireNonNull(http, "http");
-        this.apiBaseUrl = normalize(Objects.requireNonNull(apiBaseUrl, "apiBaseUrl"));
+        this.apiBaseUrl = CatalogSupport.normalizeBaseUrl(apiBaseUrl);
         this.vendor = Objects.requireNonNull(vendor, "vendor");
         this.cacheTtl = cacheTtl == null ? CACHE_TTL : cacheTtl;
     }
@@ -76,9 +74,9 @@ public final class GithubReleaseJdkCatalog implements JdkCatalog {
         }
 
         Platform platform = Platform.current();
-        String os = firstNonBlank(filters.os(), platform.os());
-        String arch = firstNonBlank(filters.arch(), platform.arch());
-        String archive = firstNonBlank(filters.archive(), platform.archive());
+        String os = CatalogSupport.firstNonBlank(filters.os(), platform.os());
+        String arch = CatalogSupport.firstNonBlank(filters.arch(), platform.arch());
+        String archive = CatalogSupport.firstNonBlank(filters.archive(), platform.archive());
         String version = filters.version() == null ? "" : filters.version();
         JavaVersion spec = JavaVersion.parse(version);
         boolean wantEa = filters.ea() || spec.ea();
@@ -145,7 +143,7 @@ public final class GithubReleaseJdkCatalog implements JdkCatalog {
         String tag = decode(parts[3]);
         String assetName = decode(parts[4]);
         URI uri = URI.create(apiBaseUrl + "/repos/" + repo + "/releases/tags/"
-                + FoojayJdkCatalog.encodePath(tag));
+                + CatalogSupport.encodePath(tag));
         GithubRelease release = http.getJson(uri, GithubRelease.class, METADATA_LIMIT);
         GithubAsset asset = release.assets() == null
                 ? null
@@ -237,7 +235,7 @@ public final class GithubReleaseJdkCatalog implements JdkCatalog {
                 parsed.major(),
                 version,
                 pre ? "ea" : "ga",
-                LTS_FEATURES.contains(parsed.major()) ? "lts" : null,
+                CatalogSupport.ltsTerm(parsed.major()),
                 "jdk",
                 archive,
                 os,
@@ -410,18 +408,6 @@ public final class GithubReleaseJdkCatalog implements JdkCatalog {
 
     private static String decode(String value) {
         return new String(Base64.getUrlDecoder().decode(value), StandardCharsets.UTF_8);
-    }
-
-    private static String firstNonBlank(String first, String second) {
-        return first != null && !first.isBlank() ? first : second;
-    }
-
-    private static String normalize(String value) {
-        String result = value.trim();
-        while (result.endsWith("/")) {
-            result = result.substring(0, result.length() - 1);
-        }
-        return result;
     }
 
     private record CachedReleases(Instant expires, List<GithubRelease> releases) {

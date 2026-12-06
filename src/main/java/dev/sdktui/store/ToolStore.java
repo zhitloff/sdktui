@@ -66,7 +66,7 @@ public final class ToolStore {
         Tool tool = requireTool(toolId);
         Path directory = directory(tool.id(), version);
         try {
-            deleteRecursively(directory);
+            StoreSupport.deleteRecursively(directory);
         } catch (IOException e) {
             throw new UncheckedIOException("cannot delete " + directory, e);
         }
@@ -81,7 +81,7 @@ public final class ToolStore {
 
     public Path directory(String toolId, String version) {
         Tool tool = requireTool(toolId);
-        requireSingleSegment(version, "version");
+        StoreSupport.requireSingleSegment(version, "version");
         return paths.toolDir(tool.id()).resolve(version);
     }
 
@@ -110,25 +110,4 @@ public final class ToolStore {
                 .orElseThrow(() -> new IllegalArgumentException("unknown build tool: " + toolId));
     }
 
-    private static void requireSingleSegment(String value, String label) {
-        if (value == null
-                || value.isBlank()
-                || value.equals(".")
-                || value.equals("..")
-                || value.contains("/")
-                || value.contains("\\")) {
-            throw new IllegalArgumentException("invalid " + label + ": " + value);
-        }
-    }
-
-    private static void deleteRecursively(Path root) throws IOException {
-        if (!Files.exists(root)) {
-            return;
-        }
-        try (Stream<Path> stream = Files.walk(root)) {
-            for (Path path : stream.sorted(Comparator.reverseOrder()).toList()) {
-                Files.deleteIfExists(path);
-            }
-        }
-    }
 }
