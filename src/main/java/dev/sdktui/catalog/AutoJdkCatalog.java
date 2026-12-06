@@ -1,43 +1,81 @@
 package dev.sdktui.catalog;
 
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 import dev.sdktui.domain.DistroAliases;
 
 /**
- * Routes Temurin requests to the Adoptium API and every other vendor to
- * Foojay. This keeps the common case working on networks where Foojay is only
- * reachable through a proxy, while still allowing the full Foojay matrix when
- * the user explicitly asks for another distribution.
+ * Routes known vendors to their direct catalogs (Adoptium, Azul, Corretto,
+ * Microsoft, GitHub release feeds) and everything else to Foojay.
  */
 public final class AutoJdkCatalog implements JdkCatalog {
 
-    private final JdkCatalog adoptium;
-    private final JdkCatalog foojay;
+    private final Map<String, JdkCatalog> direct;
+    private final List<Map.Entry<String, JdkCatalog>> byPrefix;
+    private final JdkCatalog fallback;
 
     public AutoJdkCatalog(JdkCatalog adoptium, JdkCatalog foojay) {
-        this.adoptium = Objects.requireNonNull(adoptium, "adoptium");
-        this.foojay = Objects.requireNonNull(foojay, "foojay");
+        this(
+                Map.of(AdoptiumJdkCatalog.DISTRIBUTION, adoptium),
+                Map.of("adoptium:", adoptium),
+                foojay);
+    }
+
+    public AutoJdkCatalog(
+            Map<String, JdkCatalog> direct,
+            Map<String, JdkCatalog> byPrefix,
+            JdkCatalog fallback) {
+        this.direct = Collections.unmodifiableMap(new LinkedHashMap<>(
+                Objects.requireNonNull(direct, "direct")));
+        this.fallback = Objects.requireNonNull(fallback, "fallback");
+        List<Map.Entry<String, JdkCatalog>> prefixes =
+                new ArrayList<>(Objects.requireNonNull(byPrefix, "byPrefix").entrySet());
+        prefixes.sort(Comparator.comparingInt(
+                (Map.Entry<String, JdkCatalog> entry) -> entry.getKey().length()).reversed());
+        this.byPrefix = List.copyOf(prefixes);
     }
 
     @Override
     public List<JdkPackage> search(SearchOptions options) throws IOException {
         SearchOptions filters = options == null ? SearchOptions.defaults() : options;
-        return isTemurin(filters.distro())
-                ? adoptium.search(filters)
-                : foojay.search(filters);
+        String distro = DistroAliases.apiValue(filters.distro());
+        if (distro.isEmpty()) {
+            distro = AdoptiumJdkCatalog.DISTRIBUTION;
+        }
+        JdkCatalog catalog = direct.get(distro);
+        return catalog == null ? fallback.search(filters) : catalog.search(filters);
     }
 
     @Override
     public JdkDetail detail(String id) throws IOException {
-        return isAdoptiumId(id) ? adoptium.detail(id) : foojay.detail(id);
+        if (id != null) {
+            for (Map.Entry<String, JdkCatalog> entry : byPrefix) {
+                if (id.startsWith(entry.getKey())) {
+                    return entry.getValue().detail(id);
+                }
+            }
+        }
+        return fallback.detail(id);
     }
 
     @Override
     public List<Distribution> distributions() throws IOException {
-        return adoptium.distributions();
+        Map<String, Distribution> unique = new LinkedHashMap<>();
+        for (JdkCatalog catalog : direct.values()) {
+            for (Distribution distribution : catalog.distributions()) {
+                if (distribution.apiParameter() != null) {
+                    unique.putIfAbsent(distribution.apiParameter(), distribution);
+                }
+            }
+        }
+        return List.copyOf(unique.values());
     }
 
     static boolean isTemurin(String distro) {

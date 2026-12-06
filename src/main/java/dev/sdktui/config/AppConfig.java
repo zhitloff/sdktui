@@ -3,6 +3,8 @@ package dev.sdktui.config;
 import java.net.http.HttpClient;
 import java.time.Clock;
 import java.time.Duration;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
@@ -11,12 +13,17 @@ import org.springframework.context.annotation.Configuration;
 import dev.sdktui.archive.ArchiveExtractor;
 import dev.sdktui.catalog.AdoptiumJdkCatalog;
 import dev.sdktui.catalog.AutoJdkCatalog;
+import dev.sdktui.catalog.CorrettoJdkCatalog;
 import dev.sdktui.catalog.DistroCatalog;
 import dev.sdktui.catalog.FoojayJdkCatalog;
+import dev.sdktui.catalog.GithubJdkVendors;
+import dev.sdktui.catalog.GithubReleaseJdkCatalog;
 import dev.sdktui.catalog.GradleToolCatalog;
 import dev.sdktui.catalog.JdkCatalog;
 import dev.sdktui.catalog.MavenToolCatalog;
+import dev.sdktui.catalog.MicrosoftJdkCatalog;
 import dev.sdktui.catalog.ToolCatalogRegistry;
+import dev.sdktui.catalog.ZuluJdkCatalog;
 import dev.sdktui.doctor.DoctorService;
 import dev.sdktui.domain.Platform;
 import dev.sdktui.env.EnvStore;
@@ -133,13 +140,77 @@ public class AppConfig {
                 Duration.ofSeconds(3),
                 3,
                 Duration.ofMillis(300));
-        AdoptiumJdkCatalog adoptium = new AdoptiumJdkCatalog(adoptiumHttp, catalogProperties);
-        return switch (catalogProperties.jdkProvider()) {
-            case CatalogProperties.PROVIDER_FOOJAY -> new FoojayJdkCatalog(http, catalogProperties);
-            case CatalogProperties.PROVIDER_ADOPTIUM -> adoptium;
-            default -> new AutoJdkCatalog(
-                    adoptium, new FoojayJdkCatalog(http, catalogProperties));
-        };
+        HttpFetcher vendorHttp = new HttpFetcher(
+                httpClient,
+                mapper,
+                properties.userAgent(),
+                Duration.ofSeconds(20),
+                3,
+                Duration.ofMillis(300));
+        HttpFetcher aliasHttp = new HttpFetcher(
+                httpClient,
+                mapper,
+                properties.userAgent(),
+                Duration.ofSeconds(3),
+                2,
+                Duration.ofMillis(300));
+        String githubToken = githubToken();
+        HttpFetcher githubHttp = githubToken.isBlank()
+                ? vendorHttp
+                : new HttpFetcher(
+                        httpClient,
+                        mapper,
+                        properties.userAgent(),
+                        Duration.ofSeconds(20),
+                        3,
+                        Duration.ofMillis(300),
+                        Map.of("Authorization", "Bearer " + githubToken));
+
+        FoojayJdkCatalog foojay = new FoojayJdkCatalog(http, catalogProperties);
+        AdoptiumJdkCatalog adoptium =
+                new AdoptiumJdkCatalog(adoptiumHttp, catalogProperties);
+        if (CatalogProperties.PROVIDER_FOOJAY.equals(catalogProperties.jdkProvider())) {
+            return foojay;
+        }
+        if (CatalogProperties.PROVIDER_ADOPTIUM.equals(catalogProperties.jdkProvider())) {
+            return adoptium;
+        }
+
+        Map<String, JdkCatalog> direct = new LinkedHashMap<>();
+        Map<String, JdkCatalog> byPrefix = new LinkedHashMap<>();
+        direct.put(AdoptiumJdkCatalog.DISTRIBUTION, adoptium);
+        byPrefix.put("adoptium:", adoptium);
+
+        ZuluJdkCatalog zulu = new ZuluJdkCatalog(vendorHttp, catalogProperties);
+        direct.put(ZuluJdkCatalog.DISTRIBUTION, zulu);
+        byPrefix.put("zulu:", zulu);
+
+        CorrettoJdkCatalog corretto = new CorrettoJdkCatalog(aliasHttp);
+        direct.put(CorrettoJdkCatalog.DISTRIBUTION, corretto);
+        byPrefix.put("corretto:", corretto);
+
+        MicrosoftJdkCatalog microsoft = new MicrosoftJdkCatalog(aliasHttp);
+        direct.put(MicrosoftJdkCatalog.DISTRIBUTION, microsoft);
+        byPrefix.put("microsoft:", microsoft);
+
+        for (GithubReleaseJdkCatalog.GithubVendor vendor : GithubJdkVendors.all()) {
+            GithubReleaseJdkCatalog catalog = new GithubReleaseJdkCatalog(
+                    githubHttp, "https://api.github.com", vendor);
+            direct.put(vendor.distribution(), catalog);
+            byPrefix.put("github:" + vendor.distribution() + ":", catalog);
+            if ("graalvm".equals(vendor.distribution())) {
+                direct.put("graalvm_community", catalog);
+            }
+        }
+        return new AutoJdkCatalog(direct, byPrefix, foojay);
+    }
+
+    private static String githubToken() {
+        String token = System.getenv("SDKTUI_GITHUB_TOKEN");
+        if (token == null || token.isBlank()) {
+            token = System.getenv("GITHUB_TOKEN");
+        }
+        return token == null ? "" : token.trim();
     }
 
     @Bean

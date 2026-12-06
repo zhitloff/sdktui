@@ -21,7 +21,7 @@ import dev.sdktui.store.Paths;
  */
 public final class DistroCatalog {
 
-    public static final String CACHE_FILE = "distributions.json";
+    public static final String CACHE_FILE = "distributions-v2.json";
     public static final Duration DEFAULT_TTL = Duration.ofHours(24);
 
     private final Paths paths;
