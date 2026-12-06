@@ -403,40 +403,47 @@ exec "$APP_HOME/runtime/bin/java" \
 
 **Files:**
 - Create: `src/main/java/dev/sdktui/env/GlobalEnv.java`
-- Create: `src/main/java/dev/sdktui/env/UnixGlobalEnv.java`
-- Create: `src/main/java/dev/sdktui/env/WindowsGlobalEnv.java`
 - Create: `src/main/java/dev/sdktui/env/ToolEnv.java`
 - Create: `src/main/java/dev/sdktui/env/PathList.java`
-- Create: `src/main/java/dev/sdktui/env/Os.java`
+- Create: `src/main/java/dev/sdktui/env/LinkManager.java`
+- Create: `src/main/java/dev/sdktui/env/UnixLinkManager.java`
+- Create: `src/main/java/dev/sdktui/env/WindowsLinkManager.java`
+- Create: `src/main/java/dev/sdktui/env/EnvValue.java`
+- Create: `src/main/java/dev/sdktui/env/EnvStore.java`
+- Create: `src/main/java/dev/sdktui/env/SystemEnvStore.java`
+- Create: `src/main/java/dev/sdktui/env/RegEnvStore.java`
+- Create: `src/main/java/dev/sdktui/env/ProcessRunner.java`
+- Create: `src/main/java/dev/sdktui/env/SystemProcessRunner.java`
 - Create: `src/test/java/dev/sdktui/env/GlobalEnvTest.java`
+- Create: `src/test/java/dev/sdktui/env/ToolEnvTest.java`
 - Create: `src/test/java/dev/sdktui/env/PathListTest.java`
+- Create: `src/test/java/dev/sdktui/env/UnixLinkManagerTest.java`
+- Create: `src/test/java/dev/sdktui/env/WindowsLinkManagerTest.java`
+- Create: `src/test/java/dev/sdktui/env/RegEnvStoreTest.java`
 
-- [ ] Unix: атомарное обновление symlink `current`, отказ заменять не-symlink;
-- [ ] Windows: junction через `cmd /c mklink /J`, fallback;
-- [ ] `current-maven`, `current-gradle`;
-- [ ] `global.json`, `toolenv.json`;
-- [ ] `PathList`: POSIX/Windows, case-insensitive, dedupe, prepend/remove;
-- [ ] тесты: создание/пересоздание/удаление ссылки, stale link, Windows-пути (unit).
+- [x] Unix: обновление symlink `current`, отказ заменять не-symlink, stale link;
+- [x] Windows: junction через `cmd /c mklink /J` и `rmdir`; fallback не делали — при ошибке возвращается IOException;
+- [x] `current-maven`, `current-gradle`;
+- [x] `global.json`, `toolenv.json` с сохранением/восстановлением Windows env;
+- [x] `PathList`: POSIX/Windows, case-insensitive, dedupe, prepend/remove;
+- [x] тесты: создание/пересоздание/удаление ссылки, stale link, Windows-пути, `reg`/`mklink` команды.
 
 ### Task 10: Shell-интеграция и activate-on-exit
 
 **Files:**
 - Create: `src/main/java/dev/sdktui/env/ShellIntegration.java`
 - Create: `src/main/java/dev/sdktui/env/Shell.java`
-- Create: `src/main/resources/shell/env.sh`
-- Create: `src/main/resources/shell/env.ps1`
-- Create: `src/main/resources/shell/env.cmd`
-- Create: `src/main/resources/shell/wrapper.sh`
-- Create: `src/main/resources/shell/wrapper.ps1`
 - Create: `src/test/java/dev/sdktui/env/ShellIntegrationTest.java`
+- Create: `src/test/java/dev/sdktui/env/ShellTest.java`
 
-- [ ] определить shell по `$SHELL`/`PSModulePath`/`COMSPEC`, override `SDKTUI_SHELL`;
-- [ ] генерировать `env.sh`/`env.ps1`/`env.cmd` из текущих ссылок;
-- [ ] `activate.sh`/`activate.ps1`/`activate.cmd` для текущего шелла;
-- [ ] wrapper-функция, source'ит activate после выхода;
-- [ ] идемпотентная установка блока в `.zshrc`/`.bashrc`/`$PROFILE` с маркерами и backup;
-- [ ] экранирование путей и кавычек;
-- [ ] тесты: sh/ps/cmd, повторная установка, отсутствие профиля, пробелы/кавычки в пути.
+- [x] определить shell по `$SHELL`/`PSModulePath`/`COMSPEC`, override `SDKTUI_SHELL`;
+- [x] генерировать `env.sh`/`env.ps1`/`env.cmd` из текущих ссылок;
+- [x] `activate.sh`/`activate.ps1`/`activate.cmd` для текущего шелла;
+- [x] wrapper-функция для sh/PowerShell, source'ит activate после выхода; CMD — через `call activate.cmd`;
+- [x] идемпотентная установка блока в `.zshrc`/`.bashrc`/`$PROFILE` с маркерами и backup;
+- [x] экранирование путей и кавычек;
+- [x] тесты: sh/ps/cmd, повторная установка, отсутствие профиля, пробелы/кавычки в пути;
+- [x] live-smoke: `env.sh` в zsh выставил JAVA_HOME/MAVEN_HOME/GRADLE_HOME, wrapper sourced `activate.sh` и удалил его.
 
 ### Task 11: Doctor
 

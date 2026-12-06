@@ -10,6 +10,19 @@ import org.springframework.context.annotation.Configuration;
 
 import dev.sdktui.archive.ArchiveExtractor;
 import dev.sdktui.catalog.DistroCatalog;
+import dev.sdktui.domain.Platform;
+import dev.sdktui.env.EnvStore;
+import dev.sdktui.env.GlobalEnv;
+import dev.sdktui.env.LinkManager;
+import dev.sdktui.env.PathList;
+import dev.sdktui.env.ProcessRunner;
+import dev.sdktui.env.RegEnvStore;
+import dev.sdktui.env.ShellIntegration;
+import dev.sdktui.env.SystemEnvStore;
+import dev.sdktui.env.SystemProcessRunner;
+import dev.sdktui.env.ToolEnv;
+import dev.sdktui.env.UnixLinkManager;
+import dev.sdktui.env.WindowsLinkManager;
 import dev.sdktui.catalog.FoojayJdkCatalog;
 import dev.sdktui.catalog.GradleToolCatalog;
 import dev.sdktui.catalog.JdkCatalog;
@@ -169,5 +182,52 @@ public class AppConfig {
                 json,
                 clock,
                 checksumResolver);
+    }
+
+    @Bean
+    public Platform platform() {
+        return Platform.current();
+    }
+
+    @Bean
+    public PathList pathList(Platform platform) {
+        return new PathList(platform.isWindows());
+    }
+
+    @Bean
+    public ProcessRunner processRunner() {
+        return new SystemProcessRunner();
+    }
+
+    @Bean
+    public LinkManager linkManager(
+            Platform platform, ProcessRunner processRunner, PathList pathList) {
+        return platform.isWindows()
+                ? new WindowsLinkManager(processRunner, pathList)
+                : new UnixLinkManager(pathList);
+    }
+
+    @Bean
+    public EnvStore envStore(Platform platform, ProcessRunner processRunner) {
+        return platform.isWindows()
+                ? new RegEnvStore(processRunner)
+                : new SystemEnvStore();
+    }
+
+    @Bean
+    public GlobalEnv globalEnv(
+            Paths paths, JsonFiles json, LinkManager linkManager, EnvStore envStore, PathList pathList) {
+        return new GlobalEnv(paths, json, linkManager, envStore, pathList);
+    }
+
+    @Bean
+    public ToolEnv toolEnv(
+            Paths paths, JsonFiles json, LinkManager linkManager, EnvStore envStore, PathList pathList) {
+        return new ToolEnv(paths, json, linkManager, envStore, pathList);
+    }
+
+    @Bean
+    public ShellIntegration shellIntegration(Paths paths) {
+        return new ShellIntegration(paths);
     }
 }
