@@ -1,0 +1,550 @@
+# sdktui: TUI-менеджер версий JDK/Maven/Gradle на Java 27 + Spring Boot 4
+
+## Overview
+
+Создать `sdktui` — полноэкранный терминальный менеджер версий JDK, Apache Maven и
+Gradle. Функциональность повторяет `sdkver` (Go + Bubble Tea), но:
+
+- только TUI, без CLI-команд `install/use/default/list/...`;
+- исходный код и сборка на **Java 27**;
+- приложение на **Spring Boot 4.2.x**;
+- в дистрибутив входит **jlink-runtime Java 27**, системная Java не требуется;
+- данные хранятся в `~/.sdktui` (переопределяется `SDKTUI_HOME`);
+- активация версии в текущем шелле — через wrapper и `activate-on-exit`.
+
+Проект создаётся с нуля в `/Users/paul/DEV/AI_PROJECTS/sdktui`.
+
+## Context (from discovery)
+
+Изучен `/Users/paul/DEV/AI_PROJECTS/sdkver` (~7,5 тыс. строк Go). Что переносим:
+
+- `internal/foojay` — клиент Foojay Disco v3 (`/packages`, `/ids/{id}`,
+  `/distributions`);
+- `internal/distros` — каталог дистрибутивов JDK и кэш;
+- `internal/packages` — фильтрация, сортировка, «последняя сборка на major»;
+- `internal/version` — разбор и сравнение Java-версий, `distro@version`;
+- `internal/installer` — plan/execute установки JDK;
+- `internal/tools` — каталоги и установка Maven/Gradle;
+- `internal/archive` — безопасная распаковка zip/tar.gz;
+- `internal/fetch` — загрузка, checksums, прогресс, retry;
+- `internal/config`, `internal/store` — каталог данных, config.json, метафайлы;
+- `internal/globalenv`, `internal/toolenv` — symlink/junction и постоянные версии;
+- `internal/envgen`, `internal/pathlist` — shell-скрипты и PATH;
+- `internal/tui` — вкладки JDKs/Maven/Gradle/Doctor, клавиши, overlays, прогресс;
+- `internal/cli/doctor.go` — диагностика.
+
+Что не переносим: CLI-команды, shell-команды `init/use/deactivate/env`, парсинг
+аргументов подкоманд.
+
+## Принятые решения
+
+| Решение | Выбор |
+|---|---|
+| TUI-библиотека | **Lanterna 3.1.5** (LGPL-3.0, отдельным jar) |
+| Каталог данных | **`~/.sdktui`**, переопределение `SDKTUI_HOME` |
+| Активация в шелле | **wrapper + `activate-on-exit`** |
+| Дистрибутив | **jlink-runtime + zip/tar.gz**, jpackage — позже |
+| Сборка | **Maven 3.9.16 wrapper**, Java 27 (компиляция `release=27`) |
+| Spring Boot | **4.2.x** (поддерживает Java 27) |
+| JSON | **Jackson 3** (`tools.jackson`) из BOM Boot 4 |
+| HTTP | JDK `HttpClient` + Spring-конфигурация |
+| Архивы | Apache Commons Compress |
+
+## Development Approach
+
+- **testing approach: Regular** — сначала код, затем тесты в той же задаче.
+- Каждая задача завершается зелёными тестами; следующая задача не начинается,
+  пока тесты предыдущей не проходят.
+- Малые изменения, один логический блок за задачу.
+- Все новые и изменённые функции покрываются unit-тестами (успех + ошибки).
+- Интеграционные тесты используют временный `SDKTUI_HOME`, MockWebServer и
+  fake-архивы; реальная сеть в тестах не нужна.
+- План обновляется при изменении объёма работ.
+
+## Testing Strategy
+
+- **Unit**: версии, spec, алиасы дистрибутивов, платформенные значения, фильтры
+  Foojay, Maven XML, Gradle JSON, checksums, path list, shell-экранирование.
+- **Integration**: полный install-flow с fake HTTP и fake zip/tar.gz; кэш,
+  checksum mismatch, отмена, уже установленная версия.
+- **TUI**: reducer-тесты без терминала + snapshot-тесты через Lanterna
+  `DefaultVirtualTerminal`/`TerminalScreen` для 80×24, 60×20, 120×40, ASCII.
+- **Packaging**: распаковка дистрибутива в temp, запуск `bin/sdktui --version`
+  с `JAVA_HOME=/nonexistent` и урезанным `PATH`.
+- **Manual**: macOS Terminal/iTerm2, Windows Terminal/cmd/PowerShell, Linux,
+  tmux/screen, узкие терминалы.
+
+## Solution Overview
+
+### Слои
+
+```text
+tui        Lanterna: screen lifecycle, keymap, renderer, theme, overlays
+  │
+  ├── AppState / Event / Reducer / Effect   (чистая логика, без Spring)
+  │
+  └── EffectExecutor (virtual threads) ──┐
+                                         │
+app (Spring)  @ConfigurationProperties, beans, ApplicationRunner, logging
+                                         │
+core          catalog / install / fetch / archive / store / env / doctor
+```
+
+`Reducer` не зависит от Spring, Lanterna и сети. Это позволяет тестировать
+навигацию, поиск, подтверждения и прогресс без терминала.
+
+### Spring Boot
+
+- `WebApplicationType.NONE`, banner off.
+- `@ConfigurationProperties(prefix = "sdktui")`.
+- Бины: `HttpClient`, `ObjectMapper`/`JsonMapper`, `ExecutorService`
+  (virtual threads), `Clock`.
+- `ApplicationRunner` запускает TUI в главном потоке.
+- Логирование только в файл; консольный appender отключён.
+- `--version`, `--help`, `--ascii` обрабатываются до старта Spring.
+- При выходе: TUI восстанавливает терминал, контекст закрывается, код 0.
+
+### Активация без CLI
+
+1. `default` обновляет `config.json` и `~/.sdktui/current`
+   (symlink на Unix, junction на Windows).
+2. `doctor`/`shell` генерирует `env.sh`, `env.ps1`, `env.cmd` для новых
+   терминалов.
+3. `activate-on-exit` пишет `activate.sh`/`activate.ps1`/`activate.cmd`.
+   Обёртка `sdktui()` в профиле выполняет бинарник, затем source'ит этот файл.
+4. Для Windows опционально — запись пользовательских переменных в
+   `HKCU\Environment` с подтверждением.
+
+## Technical Details
+
+### Каталог данных
+
+```text
+~/.sdktui/
+├── jdks/<distro>-<version>/
+├── tools/maven/<version>/
+├── tools/gradle/<version>/
+├── downloads/
+├── cache/
+├── logs/sdktui.log
+├── current -> jdks/...
+├── current-maven -> tools/maven/...
+├── current-gradle -> tools/gradle/...
+├── config.json
+├── global.json
+├── toolenv.json
+├── shell/env.sh|env.ps1|env.cmd
+└── activate.sh|activate.ps1|activate.cmd
+```
+
+Метафайл установленной версии — `sdktui.json`. При чтении допускается
+совместимый `sdkver.json`.
+
+### Дистрибутив
+
+```text
+sdktui-<version>-<os>-<arch>/
+├── bin/sdktui
+├── bin/sdktui.bat
+├── lib/*.jar
+├── runtime/            # jlink Java 27
+├── shell/
+├── legal/
+└── README.md
+```
+
+Launcher:
+
+```sh
+#!/bin/sh
+APP_HOME=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+exec "$APP_HOME/runtime/bin/java" \
+  --enable-native-access=ALL-UNNAMED \
+  -Dfile.encoding=UTF-8 \
+  -cp "$APP_HOME/lib/*" \
+  dev.sdktui.SdktuiApplication "$@"
+```
+
+### Безопасность
+
+- Распаковка: запрет абсолютных путей, `..`, symlink/hardlink за пределы temp,
+  лимит размера и количества файлов.
+- Загрузка: HTTPS, проверка length, checksum, retry с backoff, отмена,
+  удаление `.part` при ошибке.
+- Shell-файлы: корректное экранирование, запись с правами 0644, маркеры при
+  редактировании профиля, backup.
+- Никаких административных прав; на Windows — junction через
+  `cmd /c mklink /J`, не симлинк.
+
+## What Goes Where
+
+- **Implementation Steps**: код, тесты, конфигурация, скрипты, документация.
+- **Post-Completion**: ручная проверка на трёх ОС, подпись/нотаризация macOS,
+  публикация артефактов, проверка на реальных больших JDK-архивах.
+
+## Implementation Steps
+
+### Task 0: Bootstrap Maven-проекта
+
+**Files:**
+- Create: `pom.xml`
+- Create: `.mvn/wrapper/maven-wrapper.properties`
+- Create: `mvnw`, `mvnw.cmd`
+- Create: `src/main/java/dev/sdktui/SdktuiApplication.java`
+- Create: `src/main/java/dev/sdktui/LaunchOptions.java`
+- Create: `src/main/java/dev/sdktui/VersionInfo.java`
+- Create: `src/main/java/dev/sdktui/tui/HelloTuiRunner.java`
+- Create: `src/main/resources/application.yml`
+- Create: `src/main/resources/logback-spring.xml`
+- Create: `src/main/resources/META-INF/sdktui.properties`
+- Create: `src/test/java/dev/sdktui/LaunchOptionsTest.java`
+- Create: `src/test/java/dev/sdktui/VersionInfoTest.java`
+- Create: `src/test/java/dev/sdktui/SdktuiApplicationTest.java`
+- Create: `.gitignore`
+- Create: `README.md`
+- Create: `AGENTS.md`
+- Create: `THIRD-PARTY.md`
+
+- [ ] создать wrapper Maven 3.9.16 и `pom.xml` с Spring Boot 4.2.x parent;
+- [ ] подключить Lanterna 3.1.5, Commons Compress, `spring-boot-starter`, Jackson 3 из BOM;
+- [ ] настроить Java 27: enforcer `[27,28)`, `maven.compiler.release=27`, `maven-compiler-plugin`;
+- [ ] создать `SdktuiApplication` с `WebApplicationType.NONE`, banner off;
+- [ ] настроить `logback-spring.xml` только с файловым appender;
+- [ ] добавить `--version`/`--help` до старта Spring;
+- [ ] реализовать минимальный Lanterna `HelloTuiRunner` (q — выход);
+- [ ] тесты: парсинг флагов, версия, `--version` без Spring-контекста;
+- [ ] `./mvnw test` зелёный под JDK 27.
+
+### Task 1: Domain — версии и спецификации
+
+**Files:**
+- Create: `src/main/java/dev/sdktui/domain/JavaVersion.java`
+- Create: `src/main/java/dev/sdktui/domain/VersionSpec.java`
+- Create: `src/main/java/dev/sdktui/domain/DistroAliases.java`
+- Create: `src/main/java/dev/sdktui/domain/Platform.java`
+- Create: `src/test/java/dev/sdktui/domain/JavaVersionTest.java`
+- Create: `src/test/java/dev/sdktui/domain/VersionSpecTest.java`
+
+- [ ] `JavaVersion.parse` для `21.0.13.1+2`, `17.0.21+9`, `25-ea+36`, `1.8.0_402`;
+- [ ] `compareTo`: numeric parts, EA ниже GA, build tie-breaker;
+- [ ] `matches` по числовому префиксу;
+- [ ] `VersionSpec.parse` для `temurin@21`, `temurin-21.0.13.1+2`, `21`;
+- [ ] алиасы дистрибутивов и `APIValue`;
+- [ ] `Platform` — OS, arch, archive (zip/tar.gz), java executable;
+- [ ] тесты: все формы версий, сравнение, EA/GA, spec, алиасы.
+
+### Task 2: Paths, config, store
+
+**Files:**
+- Create: `src/main/java/dev/sdktui/store/Paths.java`
+- Create: `src/main/java/dev/sdktui/store/ConfigStore.java`
+- Create: `src/main/java/dev/sdktui/store/Config.java`
+- Create: `src/main/java/dev/sdktui/store/JdkStore.java`
+- Create: `src/main/java/dev/sdktui/store/ToolStore.java`
+- Create: `src/main/java/dev/sdktui/store/InstalledJdk.java`
+- Create: `src/main/java/dev/sdktui/store/InstalledTool.java`
+- Create: `src/main/java/dev/sdktui/store/MetaFiles.java`
+- Create: `src/test/java/dev/sdktui/store/PathsTest.java`
+- Create: `src/test/java/dev/sdktui/store/JdkStoreTest.java`
+
+- [ ] `Paths` с `SDKTUI_HOME`, ленивым созданием каталогов, всеми подкаталогами;
+- [ ] `Config` (default, distro, tools) и атомарная запись JSON;
+- [ ] `JdkStore`: list, find by id/spec, delete, write meta;
+- [ ] `ToolStore`: list, find, delete, write meta;
+- [ ] чтение legacy `sdkver.json` как fallback;
+- [ ] тесты: пустой home, отсутствующий meta, сортировка, атомарная запись, невалидный id.
+
+### Task 3: Безопасная распаковка
+
+**Files:**
+- Create: `src/main/java/dev/sdktui/archive/ArchiveExtractor.java`
+- Create: `src/main/java/dev/sdktui/archive/ZipExtractor.java`
+- Create: `src/main/java/dev/sdktui/archive/TarGzExtractor.java`
+- Create: `src/main/java/dev/sdktui/archive/SafePath.java`
+- Create: `src/test/java/dev/sdktui/archive/ArchiveExtractorTest.java`
+
+- [ ] определить формат по имени/магии;
+- [ ] zip и tar.gz через Commons Compress;
+- [ ] запрет `..`, абсолютных путей, выхода symlink/hardlink за temp;
+- [ ] лимиты: общий размер, число файлов, коэффициент сжатия;
+- [ ] сохранение executable-бита на Unix;
+- [ ] тесты: обычный архив, wrapper-каталог, macOS `Contents/Home`, path traversal, zip bomb, symlink escape.
+
+### Task 4: Download и checksums
+
+**Files:**
+- Create: `src/main/java/dev/sdktui/fetch/Downloader.java`
+- Create: `src/main/java/dev/sdktui/fetch/Checksum.java`
+- Create: `src/main/java/dev/sdktui/fetch/ProgressEvent.java`
+- Create: `src/main/java/dev/sdktui/fetch/ProgressListener.java`
+- Create: `src/main/java/dev/sdktui/fetch/CancellationToken.java`
+- Create: `src/test/java/dev/sdktui/fetch/DownloaderTest.java`
+- Create: `src/test/java/dev/sdktui/fetch/ChecksumTest.java`
+
+- [ ] streaming download в `.part` с `MessageDigest`;
+- [ ] progress events с throttle;
+- [ ] retry 3 раза, backoff, отмена;
+- [ ] проверка content-length, checksum, переименование `.part`;
+- [ ] определение алгоритма по длине digest/URL;
+- [ ] тесты: успех, checksum mismatch, обрыв соединения, отмена, retry, cached archive.
+
+### Task 5: Foojay и каталог дистрибутивов
+
+**Files:**
+- Create: `src/main/java/dev/sdktui/catalog/JdkCatalog.java`
+- Create: `src/main/java/dev/sdktui/catalog/FoojayJdkCatalog.java`
+- Create: `src/main/java/dev/sdktui/catalog/JdkPackage.java`
+- Create: `src/main/java/dev/sdktui/catalog/JdkDetail.java`
+- Create: `src/main/java/dev/sdktui/catalog/Distribution.java`
+- Create: `src/main/java/dev/sdktui/catalog/DistroCatalog.java`
+- Create: `src/main/java/dev/sdktui/catalog/PackageFilters.java`
+- Create: `src/test/java/dev/sdktui/catalog/FoojayJdkCatalogTest.java`
+- Create: `src/test/resources/foojay/packages.json`
+- Create: `src/test/resources/foojay/distributions.json`
+
+- [ ] `search` с OS/arch/archive/version/distro/EA/all;
+- [ ] клиентская фильтрация OS/arch/libc/status;
+- [ ] `detail` по id;
+- [ ] `distributions` + дисковый кэш с TTL;
+- [ ] `latestPerMajor`, сортировка по версии/дистрибутиву;
+- [ ] fallback при `21.0.5`: запрос по major + локальный фильтр;
+- [ ] тесты: JSON-фикстуры, фильтры, latest per major, кэш, ошибки API.
+
+### Task 6: Maven и Gradle каталоги
+
+**Files:**
+- Create: `src/main/java/dev/sdktui/catalog/ToolCatalog.java`
+- Create: `src/main/java/dev/sdktui/catalog/MavenToolCatalog.java`
+- Create: `src/main/java/dev/sdktui/catalog/GradleToolCatalog.java`
+- Create: `src/main/java/dev/sdktui/catalog/ToolVersion.java`
+- Create: `src/test/java/dev/sdktui/catalog/MavenToolCatalogTest.java`
+- Create: `src/test/java/dev/sdktui/catalog/GradleToolCatalogTest.java`
+- Create: `src/test/resources/maven-metadata.xml`
+- Create: `src/test/resources/gradle-versions.json`
+
+- [ ] Maven: `maven-metadata.xml`, URL `.zip`, `.sha512`;
+- [ ] Gradle: `versions/all`, stable/pre-release, checksum;
+- [ ] in-memory cache 10 минут;
+- [ ] resolve exact/prefix версии;
+- [ ] тесты: парсинг, фильтрация snapshot/nightly/broken, сортировка, pre-release.
+
+### Task 7: Установка JDK
+
+**Files:**
+- Create: `src/main/java/dev/sdktui/install/JdkInstaller.java`
+- Create: `src/main/java/dev/sdktui/install/JdkPlan.java`
+- Create: `src/main/java/dev/sdktui/install/InstallRequest.java`
+- Create: `src/main/java/dev/sdktui/install/JdkHomeFinder.java`
+- Create: `src/test/java/dev/sdktui/install/JdkInstallerTest.java`
+
+- [ ] `plan`: выбрать лучшую сборку, получить detail, вычислить id/dest, cached/installed;
+- [ ] `execute`: ensure paths, download, verify, extract во временный каталог;
+- [ ] `findJDKHome` с поддержкой macOS bundle;
+- [ ] atomic move в `jdks/<id>`, запись `sdktui.json`;
+- [ ] обработка already installed/force, cleanup при ошибке;
+- [ ] тесты: успех, cached, checksum mismatch, уже установлен, wrapper-каталог, macOS layout.
+
+### Task 8: Установка Maven/Gradle
+
+**Files:**
+- Create: `src/main/java/dev/sdktui/install/ToolInstaller.java`
+- Create: `src/main/java/dev/sdktui/install/ToolPlan.java`
+- Create: `src/test/java/dev/sdktui/install/ToolInstallerTest.java`
+
+- [ ] plan/execute по аналогии с JDK;
+- [ ] find home по `bin/mvn`/`bin/gradle`;
+- [ ] checksum из inline/URL;
+- [ ] meta `sdktui.json`;
+- [ ] тесты: успех, кэш, уже установлен, неверный checksum, отсутствующий executable.
+
+### Task 9: Постоянное окружение
+
+**Files:**
+- Create: `src/main/java/dev/sdktui/env/GlobalEnv.java`
+- Create: `src/main/java/dev/sdktui/env/UnixGlobalEnv.java`
+- Create: `src/main/java/dev/sdktui/env/WindowsGlobalEnv.java`
+- Create: `src/main/java/dev/sdktui/env/ToolEnv.java`
+- Create: `src/main/java/dev/sdktui/env/PathList.java`
+- Create: `src/main/java/dev/sdktui/env/Os.java`
+- Create: `src/test/java/dev/sdktui/env/GlobalEnvTest.java`
+- Create: `src/test/java/dev/sdktui/env/PathListTest.java`
+
+- [ ] Unix: атомарное обновление symlink `current`, отказ заменять не-symlink;
+- [ ] Windows: junction через `cmd /c mklink /J`, fallback;
+- [ ] `current-maven`, `current-gradle`;
+- [ ] `global.json`, `toolenv.json`;
+- [ ] `PathList`: POSIX/Windows, case-insensitive, dedupe, prepend/remove;
+- [ ] тесты: создание/пересоздание/удаление ссылки, stale link, Windows-пути (unit).
+
+### Task 10: Shell-интеграция и activate-on-exit
+
+**Files:**
+- Create: `src/main/java/dev/sdktui/env/ShellIntegration.java`
+- Create: `src/main/java/dev/sdktui/env/Shell.java`
+- Create: `src/main/resources/shell/env.sh`
+- Create: `src/main/resources/shell/env.ps1`
+- Create: `src/main/resources/shell/env.cmd`
+- Create: `src/main/resources/shell/wrapper.sh`
+- Create: `src/main/resources/shell/wrapper.ps1`
+- Create: `src/test/java/dev/sdktui/env/ShellIntegrationTest.java`
+
+- [ ] определить shell по `$SHELL`/`PSModulePath`/`COMSPEC`, override `SDKTUI_SHELL`;
+- [ ] генерировать `env.sh`/`env.ps1`/`env.cmd` из текущих ссылок;
+- [ ] `activate.sh`/`activate.ps1`/`activate.cmd` для текущего шелла;
+- [ ] wrapper-функция, source'ит activate после выхода;
+- [ ] идемпотентная установка блока в `.zshrc`/`.bashrc`/`$PROFILE` с маркерами и backup;
+- [ ] экранирование путей и кавычек;
+- [ ] тесты: sh/ps/cmd, повторная установка, отсутствие профиля, пробелы/кавычки в пути.
+
+### Task 11: Doctor
+
+**Files:**
+- Create: `src/main/java/dev/sdktui/doctor/DoctorService.java`
+- Create: `src/main/java/dev/sdktui/doctor/DoctorReport.java`
+- Create: `src/test/java/dev/sdktui/doctor/DoctorServiceTest.java`
+
+- [ ] собрать: home, runtime version, shell, default JDK/tool, current links, external JAVA_HOME/java;
+- [ ] предупреждения: нет shell-интеграции, default не установлен, stale link, внешний JDK;
+- [ ] определить `java` на PATH без запуска пользовательских команд;
+- [ ] действия: установить интеграцию, пересоздать ссылку, очистить default;
+- [ ] тесты: чистое окружение, внешний JDK, битый default, отсутствующая ссылка.
+
+### Task 12: TUI state model и reducer
+
+**Files:**
+- Create: `src/main/java/dev/sdktui/tui/AppState.java`
+- Create: `src/main/java/dev/sdktui/tui/Tab.java`
+- Create: `src/main/java/dev/sdktui/tui/Overlay.java`
+- Create: `src/main/java/dev/sdktui/tui/Event.java`
+- Create: `src/main/java/dev/sdktui/tui/Effect.java`
+- Create: `src/main/java/dev/sdktui/tui/Reducer.java`
+- Create: `src/main/java/dev/sdktui/tui/Transition.java`
+- Create: `src/test/java/dev/sdktui/tui/ReducerTest.java`
+
+- [ ] immutable `AppState`: tabs, panes, selection, loading flags, overlay, status, progress;
+- [ ] `Event`: key, resize, tick, background result, progress;
+- [ ] `Effect`: load installed, search, install, default, delete, catalog, doctor, activate;
+- [ ] reducer: Tab/Shift+Tab, 1–4, Left/Right, Up/Down, j/k, PgUp/PgDn, g/G;
+- [ ] reducer: `/`, Enter, Esc, i, d, u, c, r, p, a, e, v, D, A, ?, q, Ctrl+C;
+- [ ] reducer: confirm/help/progress/distro overlays;
+- [ ] тесты: навигация, поиск, установка, отмена, подтверждение, смена вкладки, активация.
+
+### Task 13: Lanterna renderer, keymap, lifecycle
+
+**Files:**
+- Create: `src/main/java/dev/sdktui/tui/TuiRunner.java`
+- Create: `src/main/java/dev/sdktui/tui/Keymap.java`
+- Create: `src/main/java/dev/sdktui/tui/Renderer.java`
+- Create: `src/main/java/dev/sdktui/tui/Theme.java`
+- Create: `src/main/java/dev/sdktui/tui/ThemeAscii.java`
+- Create: `src/main/java/dev/sdktui/tui/EffectExecutor.java`
+- Create: `src/test/java/dev/sdktui/tui/RendererTest.java`
+
+- [ ] Lanterna screen lifecycle: alternate screen, raw mode, restore on exit/crash;
+- [ ] header/tabs, two panes, footer/status, overlays, progress bar, distro picker;
+- [ ] responsive layout: `width < 80` — stacked panes;
+- [ ] theme: Unicode и ASCII;
+- [ ] keymap: Lanterna `KeyStroke` → `Event`;
+- [ ] EffectExecutor на virtual threads + thread-safe очередь результатов;
+- [ ] snapshot-тесты через `DefaultVirtualTerminal`: 80×24, 60×20, 120×40, ASCII;
+- [ ] тест: терминал восстанавливается после исключения.
+
+### Task 14: Spring wiring, lifecycle, CLI-флаги
+
+**Files:**
+- Modify: `src/main/java/dev/sdktui/SdktuiApplication.java`
+- Create: `src/main/java/dev/sdktui/config/SdktuiProperties.java`
+- Create: `src/main/java/dev/sdktui/config/AppConfig.java`
+- Create: `src/main/java/dev/sdktui/config/TuiRunnerConfig.java`
+- Create: `src/test/java/dev/sdktui/SdktuiApplicationTest.java`
+
+- [ ] `@ConfigurationProperties`: home, base URLs, timeouts, ascii, user agent;
+- [ ] бины HttpClient, JsonMapper, ExecutorService, Clock;
+- [ ] `ApplicationRunner` запускает TUI после старта контекста;
+- [ ] graceful shutdown: TUI close → context close → exit code;
+- [ ] `--version`, `--help`, `--ascii`, `--home` до Spring;
+- [ ] если нет TTY — понятная ошибка в stderr, код 2;
+- [ ] тесты: контекст, флаги, отсутствие TTY, shutdown.
+
+### Task 15: Интеграционные сценарии
+
+**Files:**
+- Create: `src/test/java/dev/sdktui/integration/JdkInstallFlowTest.java`
+- Create: `src/test/java/dev/sdktui/integration/ToolInstallFlowTest.java`
+- Create: `src/test/java/dev/sdktui/integration/DefaultFlowTest.java`
+- Create: `src/test/resources/fake-jdk/...`
+- Create: `src/test/resources/fake-tool/...`
+
+- [ ] MockWebServer отдаёт Foojay JSON, detail, checksum и fake tar.gz/zip;
+- [ ] полный flow: search → plan → download → verify → extract → install → list;
+- [ ] default: config + current symlink/junction;
+- [ ] uninstall: удаление default и ссылки;
+- [ ] Maven/Gradle install flow;
+- [ ] отмена и checksum mismatch не оставляют мусора;
+- [ ] тесты зелёные на macOS/Linux/Windows (CI).
+
+### Task 16: Упаковка jlink и дистрибутив
+
+**Files:**
+- Create: `src/dist/bin/sdktui`
+- Create: `src/dist/bin/sdktui.bat`
+- Create: `src/assembly/dist.xml`
+- Create: `scripts/build.sh`
+- Create: `scripts/jlink.sh`
+- Create: `scripts/smoke-test-dist.sh`
+- Modify: `pom.xml`
+- Create: `docs/adr/0002-jlink-distribution.md`
+
+- [ ] задача `jlinkRuntime` из Java 27 toolchain;
+- [ ] модули подобрать через `jdeps`, включить `java.desktop`, `jdk.unsupported`, `jdk.crypto.ec`, `jdk.zipfs`, `jdk.localedata`;
+- [ ] `--strip-debug --no-header-files --no-man-pages --compress=zip-6`;
+- [ ] `installDist` + копирование runtime/shell/legal;
+- [ ] `distZip` и `distTar` с именем `sdktui-<version>-<os>-<arch>`;
+- [ ] launcher использует `runtime/bin/java`, `--enable-native-access=ALL-UNNAMED`;
+- [ ] smoke-тест: `JAVA_HOME` unset, `PATH` минимальный, `bin/sdktui --version`;
+- [ ] проверить, что `java.version` = 27.
+
+### Task 17: CI, документация, релиз
+
+**Files:**
+- Create: `.github/workflows/ci.yml`
+- Create: `.github/workflows/release.yml`
+- Modify: `README.md`
+- Create: `THIRD-PARTY.md`
+- Create: `docs/adr/0001-tui-library.md`
+- Create: `docs/adr/0003-shell-activation.md`
+- Modify: `AGENTS.md`
+
+- [ ] CI-матрица macOS/Linux/Windows, Temurin 27, `./mvnw verify`;
+- [ ] упаковка на теге, artifacts + SHA-256;
+- [ ] dependency verification / lockfile / SBOM (CycloneDX);
+- [ ] README: установка, shell-интеграция, клавиши, каталог данных, миграция с sdkver;
+- [ ] `THIRD-PARTY.md`: Spring Boot (Apache-2.0), Lanterna (LGPL-3.0), Temurin (GPLv2+CE);
+- [ ] ADR по TUI, дистрибутиву и активации;
+- [ ] `AGENTS.md` с обязательным циклом: версия → spotless/test → commit → dist → smoke;
+- [ ] тег `v0.1.0`, проверить артефакты на трёх ОС.
+
+### Task 18: Финальная проверка
+
+- [ ] все требования Overview реализованы;
+- [ ] `./mvnw test` зелёный;
+- [ ] `./mvnw -Pdist verify` собирает дистрибутив;
+- [ ] smoke-тест дистрибутива проходит без системной Java;
+- [ ] TUI snapshot-тесты проходят в ASCII и Unicode;
+- [ ] README и AGENTS.md актуальны;
+- [ ] план перемещён в `docs/plans/completed/`.
+
+## Post-Completion
+
+**Manual verification:**
+- запуск на macOS (Terminal, iTerm2), Windows (Terminal, cmd, PowerShell), Linux;
+- проверка узкого терминала 60×20 и tmux/screen;
+- установка реального JDK Temurin 27, Maven и Gradle;
+- проверка активации в текущем шелле через wrapper;
+- проверка восстановления терминала при Ctrl+C и ошибке.
+
+**External system updates:**
+- подпись и нотаризация macOS (если нужен .dmg/.pkg);
+- публикация артефактов и checksums;
+- проверка лицензионных уведомлений для Temurin и Lanterna;
+- решение о поддержке полного JDK вместо jlink-runtime, если появится такое требование.

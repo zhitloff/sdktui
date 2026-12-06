@@ -1,0 +1,21 @@
+spring:
+  main:
+    web-application-type: none
+    banner-mode: off
+  threads:
+    virtual:
+      enabled: true
+
+sdktui:
+  home: ${SDKTUI_HOME:${user.home}/.sdktui}
+  ascii: false
+  user-agent: sdktui/@project.version@
+  http:
+    connect-timeout: 15s
+    request-timeout: 60s
+
+logging:
+  file:
+    name: ${sdktui.home}/logs/sdktui.log
+  level:
+    root: INFO
