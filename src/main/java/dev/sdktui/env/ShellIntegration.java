@@ -196,6 +196,7 @@ public final class ShellIntegration {
         return """
                 # sdktui shell integration
                 export SDKTUI_HOME=%s
+                export SDKTUI_SHELL=sh
                 sdktui_path_strip() {
                     _sdktui_remove="$1"
                     _sdktui_ifs="$IFS"
@@ -259,6 +260,7 @@ public final class ShellIntegration {
         return """
                 # sdktui activate-on-exit
                 export SDKTUI_HOME=%s
+                export SDKTUI_SHELL=sh
                 sdktui_path_strip() {
                     _sdktui_remove="$1"
                     _sdktui_ifs="$IFS"
@@ -314,6 +316,7 @@ public final class ShellIntegration {
         return """
                 # sdktui shell integration
                 $env:SDKTUI_HOME = %s
+                $env:SDKTUI_SHELL = 'powershell'
                 function global:sdktui_path_strip([string]$entry) {
                     if (-not $env:Path) { return }
                     $parts = $env:Path -split ';' | Where-Object { $_ -and $_ -ne $entry }
@@ -370,6 +373,7 @@ public final class ShellIntegration {
         return """
                 # sdktui activate-on-exit
                 $env:SDKTUI_HOME = %s
+                $env:SDKTUI_SHELL = 'powershell'
                 function global:sdktui_path_strip([string]$entry) {
                     if (-not $env:Path) { return }
                     $parts = $env:Path -split ';' | Where-Object { $_ -and $_ -ne $entry }
@@ -412,6 +416,7 @@ public final class ShellIntegration {
     private String renderEnvCmd() {
         String home = paths.home().toString();
         return """
+                set "SDKTUI_SHELL=cmd"
                 if exist "%s\\current\\" (
                     set "JAVA_HOME=%s\\current"
                     set "SDKTUI_JAVA_HOME=%%JAVA_HOME%%"

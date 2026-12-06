@@ -9,13 +9,13 @@ import java.util.Map;
 import java.util.Optional;
 
 /** In-memory LinkManager/EnvStore used by environment tests. */
-final class TestEnvSupport {
+public final class TestEnvSupport {
 
     private TestEnvSupport() {
     }
 
-    static final class FakeLinkManager implements LinkManager {
-        final Map<Path, Path> links = new HashMap<>();
+    public static final class FakeLinkManager implements LinkManager {
+        public final Map<Path, Path> links = new HashMap<>();
 
         @Override
         public void ensure(Path link, Path target) throws IOException {
@@ -45,11 +45,11 @@ final class TestEnvSupport {
         }
     }
 
-    static final class MemoryEnvStore implements EnvStore {
-        final Map<String, EnvValue> values = new HashMap<>();
-        final boolean persistent;
+    public static final class MemoryEnvStore implements EnvStore {
+        public final Map<String, EnvValue> values = new HashMap<>();
+        public final boolean persistent;
 
-        MemoryEnvStore(boolean persistent) {
+        public MemoryEnvStore(boolean persistent) {
             this.persistent = persistent;
         }
 
@@ -73,22 +73,22 @@ final class TestEnvSupport {
             return persistent;
         }
 
-        void put(String name, String value, int kind) {
+        public void put(String name, String value, int kind) {
             values.put(name, EnvValue.present(value, kind));
         }
     }
 
-    static void writeJava(Path home) throws IOException {
+    public static void writeJava(Path home) throws IOException {
         Files.createDirectories(home.resolve("bin"));
         Files.writeString(home.resolve("bin/java"), "x");
     }
 
-    static void writeExecutable(Path home, String name) throws IOException {
+    public static void writeExecutable(Path home, String name) throws IOException {
         Files.createDirectories(home.resolve("bin"));
         Files.writeString(home.resolve("bin").resolve(name), "x");
     }
 
-    static boolean existsNoFollow(Path path) {
+    public static boolean existsNoFollow(Path path) {
         return Files.exists(path, LinkOption.NOFOLLOW_LINKS);
     }
 }

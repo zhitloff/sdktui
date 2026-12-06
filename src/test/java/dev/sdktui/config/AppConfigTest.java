@@ -19,6 +19,7 @@ import dev.sdktui.env.LinkManager;
 import dev.sdktui.env.PathList;
 import dev.sdktui.env.ShellIntegration;
 import dev.sdktui.env.ToolEnv;
+import dev.sdktui.doctor.DoctorService;
 import dev.sdktui.fetch.Downloader;
 import dev.sdktui.fetch.HttpFetcher;
 import dev.sdktui.install.ChecksumResolver;
@@ -64,6 +65,7 @@ class AppConfigTest {
                     assertThat(context).hasSingleBean(GlobalEnv.class);
                     assertThat(context).hasSingleBean(ToolEnv.class);
                     assertThat(context).hasSingleBean(ShellIntegration.class);
+                    assertThat(context).hasSingleBean(DoctorService.class);
                     assertThat(context.getBean(CatalogProperties.class).foojayBaseUrl())
                             .isEqualTo("https://api.foojay.io");
                     assertThat(context.getBean(Paths.class).home())

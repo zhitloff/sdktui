@@ -10,6 +10,7 @@ import org.springframework.context.annotation.Configuration;
 
 import dev.sdktui.archive.ArchiveExtractor;
 import dev.sdktui.catalog.DistroCatalog;
+import dev.sdktui.doctor.DoctorService;
 import dev.sdktui.domain.Platform;
 import dev.sdktui.env.EnvStore;
 import dev.sdktui.env.GlobalEnv;
@@ -229,5 +230,18 @@ public class AppConfig {
     @Bean
     public ShellIntegration shellIntegration(Paths paths) {
         return new ShellIntegration(paths);
+    }
+
+    @Bean
+    public DoctorService doctorService(
+            Paths paths,
+            ConfigStore configs,
+            JdkStore jdks,
+            ToolStore tools,
+            GlobalEnv globalEnv,
+            ToolEnv toolEnv,
+            ShellIntegration shells) {
+        return new DoctorService(
+                paths, configs, jdks, tools, globalEnv, toolEnv, shells, System.getenv());
     }
 }

@@ -452,31 +452,36 @@ exec "$APP_HOME/runtime/bin/java" \
 - Create: `src/main/java/dev/sdktui/doctor/DoctorReport.java`
 - Create: `src/test/java/dev/sdktui/doctor/DoctorServiceTest.java`
 
-- [ ] собрать: home, runtime version, shell, default JDK/tool, current links, external JAVA_HOME/java;
-- [ ] предупреждения: нет shell-интеграции, default не установлен, stale link, внешний JDK;
-- [ ] определить `java` на PATH без запуска пользовательских команд;
-- [ ] действия: установить интеграцию, пересоздать ссылку, очистить default;
-- [ ] тесты: чистое окружение, внешний JDK, битый default, отсутствующая ссылка.
+- [x] собрать: home, runtime version, shell, default JDK/tool, current links, external JAVA_HOME/java;
+- [x] предупреждения: нет shell-интеграции, default не установлен, stale link, внешний JDK;
+- [x] определить `java` на PATH без запуска пользовательских команд (сканирование PATH);
+- [ ] действия: установить интеграцию, пересоздать ссылку, очистить default — будут в TUI Task 13–14;
+- [x] тесты: чистое окружение, внешний JDK, битый default, отсутствующая ссылка, отсутствующий tool default.
 
 ### Task 12: TUI state model и reducer
 
 **Files:**
 - Create: `src/main/java/dev/sdktui/tui/AppState.java`
+- Create: `src/main/java/dev/sdktui/tui/JdkState.java`
+- Create: `src/main/java/dev/sdktui/tui/ToolState.java`
+- Create: `src/main/java/dev/sdktui/tui/DoctorState.java`
 - Create: `src/main/java/dev/sdktui/tui/Tab.java`
 - Create: `src/main/java/dev/sdktui/tui/Overlay.java`
+- Create: `src/main/java/dev/sdktui/tui/ProgressState.java`
+- Create: `src/main/java/dev/sdktui/tui/ConfirmState.java`
 - Create: `src/main/java/dev/sdktui/tui/Event.java`
 - Create: `src/main/java/dev/sdktui/tui/Effect.java`
 - Create: `src/main/java/dev/sdktui/tui/Reducer.java`
 - Create: `src/main/java/dev/sdktui/tui/Transition.java`
 - Create: `src/test/java/dev/sdktui/tui/ReducerTest.java`
 
-- [ ] immutable `AppState`: tabs, panes, selection, loading flags, overlay, status, progress;
-- [ ] `Event`: key, resize, tick, background result, progress;
-- [ ] `Effect`: load installed, search, install, default, delete, catalog, doctor, activate;
-- [ ] reducer: Tab/Shift+Tab, 1–4, Left/Right, Up/Down, j/k, PgUp/PgDn, g/G;
-- [ ] reducer: `/`, Enter, Esc, i, d, u, c, r, p, a, e, v, D, A, ?, q, Ctrl+C;
-- [ ] reducer: confirm/help/progress/distro overlays;
-- [ ] тесты: навигация, поиск, установка, отмена, подтверждение, смена вкладки, активация.
+- [x] immutable `AppState`: tabs, panes, selection, loading flags, overlay, status, progress;
+- [x] `Event`: key, background result, progress; resize/tick добавим в Task 13 вместе с Lanterna lifecycle;
+- [x] `Effect`: load installed, search, install, default, delete, catalog, doctor, activate, quit;
+- [x] reducer: Tab/Shift+Tab, 1–4, Left/Right, Up/Down, j/k, PgUp/PgDn, g/G;
+- [x] reducer: `/`, Enter, Esc, i, d, u, c, r, p, a, e, v, D, A, ?, q, Ctrl+C;
+- [x] reducer: confirm/help/progress/distro overlays;
+- [x] тесты: навигация, поиск, установка, отмена, подтверждение, смена вкладки, активация, события загрузки.
 
 ### Task 13: Lanterna renderer, keymap, lifecycle
 
