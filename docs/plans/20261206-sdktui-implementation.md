@@ -314,21 +314,28 @@ exec "$APP_HOME/runtime/bin/java" \
 - Create: `src/main/java/dev/sdktui/catalog/JdkCatalog.java`
 - Create: `src/main/java/dev/sdktui/catalog/FoojayJdkCatalog.java`
 - Create: `src/main/java/dev/sdktui/catalog/JdkPackage.java`
+- Create: `src/main/java/dev/sdktui/catalog/JdkLinks.java`
 - Create: `src/main/java/dev/sdktui/catalog/JdkDetail.java`
 - Create: `src/main/java/dev/sdktui/catalog/Distribution.java`
+- Create: `src/main/java/dev/sdktui/catalog/SearchOptions.java`
 - Create: `src/main/java/dev/sdktui/catalog/DistroCatalog.java`
 - Create: `src/main/java/dev/sdktui/catalog/PackageFilters.java`
+- Create: `src/main/java/dev/sdktui/config/CatalogProperties.java`
+- Create: `src/main/java/dev/sdktui/fetch/HttpFetcher.java`
 - Create: `src/test/java/dev/sdktui/catalog/FoojayJdkCatalogTest.java`
-- Create: `src/test/resources/foojay/packages.json`
-- Create: `src/test/resources/foojay/distributions.json`
+- Create: `src/test/java/dev/sdktui/catalog/DistroCatalogTest.java`
+- Create: `src/test/java/dev/sdktui/catalog/PackageFiltersTest.java`
+- Create: `src/test/java/dev/sdktui/fetch/HttpFetcherTest.java`
+- Create: `src/test/java/dev/sdktui/config/CatalogPropertiesTest.java`
 
-- [ ] `search` с OS/arch/archive/version/distro/EA/all;
-- [ ] клиентская фильтрация OS/arch/libc/status;
-- [ ] `detail` по id;
-- [ ] `distributions` + дисковый кэш с TTL;
-- [ ] `latestPerMajor`, сортировка по версии/дистрибутиву;
-- [ ] fallback при `21.0.5`: запрос по major + локальный фильтр;
-- [ ] тесты: JSON-фикстуры, фильтры, latest per major, кэш, ошибки API.
+- [x] `search` с OS/arch/archive/version/distro/EA/all;
+- [x] клиентская фильтрация OS/arch/libc/status;
+- [x] `detail` по id;
+- [x] `distributions` + дисковый кэш с TTL и fallback на stale cache;
+- [x] `latestPerMajor`, сортировка по версии/дистрибутиву;
+- [ ] fallback при `21.0.5`: запрос по major + локальный фильтр — перенесён в Task 7, где живёт `installer.search`;
+- [x] тесты: inline JSON-фикстуры, фильтры, latest per major, кэш, ошибки API;
+- [x] live-smoke: реальный Foojay вернул `temurin 21.0.13.1+2` для macOS aarch64.
 
 ### Task 6: Maven и Gradle каталоги
 
@@ -337,16 +344,19 @@ exec "$APP_HOME/runtime/bin/java" \
 - Create: `src/main/java/dev/sdktui/catalog/MavenToolCatalog.java`
 - Create: `src/main/java/dev/sdktui/catalog/GradleToolCatalog.java`
 - Create: `src/main/java/dev/sdktui/catalog/ToolVersion.java`
+- Create: `src/main/java/dev/sdktui/catalog/ToolVersions.java`
+- Create: `src/main/java/dev/sdktui/catalog/ToolCatalogRegistry.java`
 - Create: `src/test/java/dev/sdktui/catalog/MavenToolCatalogTest.java`
 - Create: `src/test/java/dev/sdktui/catalog/GradleToolCatalogTest.java`
-- Create: `src/test/resources/maven-metadata.xml`
-- Create: `src/test/resources/gradle-versions.json`
+- Create: `src/test/java/dev/sdktui/catalog/ToolVersionsTest.java`
+- Create: `src/test/java/dev/sdktui/catalog/ToolCatalogRegistryTest.java`
 
-- [ ] Maven: `maven-metadata.xml`, URL `.zip`, `.sha512`;
-- [ ] Gradle: `versions/all`, stable/pre-release, checksum;
-- [ ] in-memory cache 10 минут;
-- [ ] resolve exact/prefix версии;
-- [ ] тесты: парсинг, фильтрация snapshot/nightly/broken, сортировка, pre-release.
+- [x] Maven: `maven-metadata.xml`, URL `.zip`, `.sha512`;
+- [x] Gradle: `versions/all`, stable/pre-release, checksum;
+- [x] in-memory cache 10 минут;
+- [x] resolve exact/prefix версии;
+- [x] тесты: парсинг, фильтрация snapshot/nightly/broken, сортировка, pre-release;
+- [x] live-smoke: Maven 92 версии, Gradle 537 версий, оба каталога разобраны.
 
 ### Task 7: Установка JDK
 

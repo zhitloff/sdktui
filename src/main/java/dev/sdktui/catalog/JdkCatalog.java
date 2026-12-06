@@ -1,0 +1,14 @@
+package dev.sdktui.catalog;
+
+import java.io.IOException;
+import java.util.List;
+
+/** JDK build catalog used by the TUI and the installer. */
+public interface JdkCatalog {
+
+    List<JdkPackage> search(SearchOptions options) throws IOException;
+
+    JdkDetail detail(String id) throws IOException;
+
+    List<Distribution> distributions() throws IOException;
+}

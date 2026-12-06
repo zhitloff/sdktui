@@ -8,7 +8,13 @@ import org.junit.jupiter.api.io.TempDir;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 
 import dev.sdktui.archive.ArchiveExtractor;
+import dev.sdktui.catalog.DistroCatalog;
+import dev.sdktui.catalog.GradleToolCatalog;
+import dev.sdktui.catalog.JdkCatalog;
+import dev.sdktui.catalog.MavenToolCatalog;
+import dev.sdktui.catalog.ToolCatalogRegistry;
 import dev.sdktui.fetch.Downloader;
+import dev.sdktui.fetch.HttpFetcher;
 import dev.sdktui.store.ConfigStore;
 import dev.sdktui.store.JdkStore;
 import dev.sdktui.store.Paths;
@@ -34,6 +40,14 @@ class AppConfigTest {
                     assertThat(context).hasSingleBean(ToolStore.class);
                     assertThat(context).hasSingleBean(Downloader.class);
                     assertThat(context).hasSingleBean(ArchiveExtractor.class);
+                    assertThat(context).hasSingleBean(HttpFetcher.class);
+                    assertThat(context).hasSingleBean(JdkCatalog.class);
+                    assertThat(context).hasSingleBean(DistroCatalog.class);
+                    assertThat(context).hasSingleBean(MavenToolCatalog.class);
+                    assertThat(context).hasSingleBean(GradleToolCatalog.class);
+                    assertThat(context).hasSingleBean(ToolCatalogRegistry.class);
+                    assertThat(context.getBean(CatalogProperties.class).foojayBaseUrl())
+                            .isEqualTo("https://api.foojay.io");
                     assertThat(context.getBean(Paths.class).home())
                             .isEqualTo(tmp.resolve("home").toAbsolutePath().normalize());
                 });

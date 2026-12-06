@@ -13,6 +13,10 @@ sdktui:
   http:
     connect-timeout: 15s
     request-timeout: 60s
+  catalog:
+    foojay-base-url: https://api.foojay.io
+    maven-base-url: https://repo.maven.apache.org/maven2
+    gradle-base-url: https://services.gradle.org
 
 logging:
   file:
