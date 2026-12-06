@@ -41,6 +41,16 @@ class SdktuiApplicationTest {
     }
 
     @Test
+    void detectsTuiUnavailableCause() {
+        Throwable wrapped = new RuntimeException(
+                new dev.sdktui.tui.TuiUnavailableException("no tty", new java.io.IOException()));
+
+        assertThat(SdktuiApplication.hasCause(
+                wrapped, dev.sdktui.tui.TuiUnavailableException.class)).isTrue();
+        assertThat(SdktuiApplication.hasCause(wrapped, IllegalStateException.class)).isFalse();
+    }
+
+    @Test
     void unknownFlagReturnsUsageError() {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         ByteArrayOutputStream err = new ByteArrayOutputStream();

@@ -416,7 +416,7 @@ public final class Reducer {
             AppState next = state.withOverlay(Overlay.PROGRESS)
                     .withProgress(progress)
                     .withStatus("Installing " + pkg.distribution() + " " + pkg.javaVersion() + "...", false);
-            return Transition.of(next, new Effect.InstallJdk(pkg.id()));
+            return Transition.of(next, new Effect.InstallJdk(pkg, state.jdk().showEa()));
         }
 
         if (!state.tab().isTool()) {

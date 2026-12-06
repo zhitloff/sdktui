@@ -39,6 +39,9 @@ import dev.sdktui.store.JdkStore;
 import dev.sdktui.store.JsonFiles;
 import dev.sdktui.store.Paths;
 import dev.sdktui.store.ToolStore;
+import dev.sdktui.tui.EffectExecutor;
+import dev.sdktui.tui.Renderer;
+import dev.sdktui.tui.TuiRunner;
 import tools.jackson.databind.json.JsonMapper;
 
 @Configuration
@@ -243,5 +246,51 @@ public class AppConfig {
             ShellIntegration shells) {
         return new DoctorService(
                 paths, configs, jdks, tools, globalEnv, toolEnv, shells, System.getenv());
+    }
+
+    @Bean
+    public Renderer renderer(SdktuiProperties properties) {
+        return new Renderer(properties.ascii());
+    }
+
+    @Bean
+    public EffectExecutor effectExecutor(
+            Paths paths,
+            ConfigStore configs,
+            JdkStore jdks,
+            ToolStore tools,
+            JdkCatalog jdkCatalog,
+            ToolCatalogRegistry toolCatalogs,
+            JdkInstaller jdkInstaller,
+            ToolInstaller toolInstaller,
+            GlobalEnv globalEnv,
+            ToolEnv toolEnv,
+            DoctorService doctorService,
+            DistroCatalog distroCatalog,
+            ShellIntegration shells,
+            PathList pathList,
+            Platform platform) {
+        return new EffectExecutor(
+                paths,
+                configs,
+                jdks,
+                tools,
+                jdkCatalog,
+                toolCatalogs,
+                jdkInstaller,
+                toolInstaller,
+                globalEnv,
+                toolEnv,
+                doctorService,
+                distroCatalog,
+                shells,
+                pathList,
+                platform);
+    }
+
+    @Bean
+    public TuiRunner tuiRunner(
+            EffectExecutor effectExecutor, Renderer renderer, SdktuiProperties properties) {
+        return new TuiRunner(effectExecutor, renderer, properties);
     }
 }

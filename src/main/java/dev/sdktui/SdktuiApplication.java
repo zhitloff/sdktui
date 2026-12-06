@@ -10,6 +10,8 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.context.ConfigurableApplicationContext;
 
+import dev.sdktui.tui.TuiUnavailableException;
+
 @SpringBootApplication
 public class SdktuiApplication {
 
@@ -53,8 +55,23 @@ public class SdktuiApplication {
                 .run(springArgs.toArray(String[]::new))) {
             return 0;
         } catch (Exception e) {
+            if (hasCause(e, TuiUnavailableException.class)) {
+                err.println("sdktui: sdktui requires an interactive terminal");
+                return 2;
+            }
             err.println("sdktui: failed to start: " + e.getMessage());
             return 1;
         }
+    }
+
+    static boolean hasCause(Throwable error, Class<? extends Throwable> type) {
+        Throwable current = error;
+        while (current != null) {
+            if (type.isInstance(current)) {
+                return true;
+            }
+            current = current.getCause();
+        }
+        return false;
     }
 }

@@ -111,7 +111,7 @@ class ReducerTest {
         assertThat(transition.effects())
                 .singleElement()
                 .isInstanceOfSatisfying(Effect.InstallJdk.class,
-                        effect -> assertThat(effect.id()).isEqualTo("id"));
+                        effect -> assertThat(effect.pkg().id()).isEqualTo("id"));
     }
 
     @Test

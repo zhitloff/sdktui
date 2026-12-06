@@ -29,6 +29,9 @@ import dev.sdktui.store.ConfigStore;
 import dev.sdktui.store.JdkStore;
 import dev.sdktui.store.Paths;
 import dev.sdktui.store.ToolStore;
+import dev.sdktui.tui.EffectExecutor;
+import dev.sdktui.tui.Renderer;
+import dev.sdktui.tui.TuiRunner;
 import tools.jackson.databind.json.JsonMapper;
 
 class AppConfigTest {
@@ -66,6 +69,9 @@ class AppConfigTest {
                     assertThat(context).hasSingleBean(ToolEnv.class);
                     assertThat(context).hasSingleBean(ShellIntegration.class);
                     assertThat(context).hasSingleBean(DoctorService.class);
+                    assertThat(context).hasSingleBean(Renderer.class);
+                    assertThat(context).hasSingleBean(EffectExecutor.class);
+                    assertThat(context).hasSingleBean(TuiRunner.class);
                     assertThat(context.getBean(CatalogProperties.class).foojayBaseUrl())
                             .isEqualTo("https://api.foojay.io");
                     assertThat(context.getBean(Paths.class).home())

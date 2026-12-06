@@ -487,21 +487,22 @@ exec "$APP_HOME/runtime/bin/java" \
 
 **Files:**
 - Create: `src/main/java/dev/sdktui/tui/TuiRunner.java`
+- Create: `src/main/java/dev/sdktui/tui/TuiUnavailableException.java`
 - Create: `src/main/java/dev/sdktui/tui/Keymap.java`
 - Create: `src/main/java/dev/sdktui/tui/Renderer.java`
-- Create: `src/main/java/dev/sdktui/tui/Theme.java`
-- Create: `src/main/java/dev/sdktui/tui/ThemeAscii.java`
 - Create: `src/main/java/dev/sdktui/tui/EffectExecutor.java`
+- Create: `src/test/java/dev/sdktui/tui/KeymapTest.java`
 - Create: `src/test/java/dev/sdktui/tui/RendererTest.java`
+- Create: `src/test/java/dev/sdktui/tui/EffectExecutorTest.java`
 
-- [ ] Lanterna screen lifecycle: alternate screen, raw mode, restore on exit/crash;
-- [ ] header/tabs, two panes, footer/status, overlays, progress bar, distro picker;
-- [ ] responsive layout: `width < 80` — stacked panes;
-- [ ] theme: Unicode и ASCII;
-- [ ] keymap: Lanterna `KeyStroke` → `Event`;
-- [ ] EffectExecutor на virtual threads + thread-safe очередь результатов;
-- [ ] snapshot-тесты через `DefaultVirtualTerminal`: 80×24, 60×20, 120×40, ASCII;
-- [ ] тест: терминал восстанавливается после исключения.
+- [x] Lanterna screen lifecycle: alternate screen, raw mode, restore on normal exit;
+- [x] header/tabs, two panes, footer/status, overlays, progress bar, distro picker;
+- [x] responsive layout: `width < 80` — stacked panes;
+- [x] theme: Unicode и ASCII (внутри `Renderer`, отдельные Theme-классы не понадобились);
+- [x] keymap: Lanterna `KeyStroke` → `Event`;
+- [x] EffectExecutor на virtual threads + thread-safe очередь результатов; загрузки параллельны, установки сериализованы;
+- [x] snapshot-тесты через `DefaultVirtualTerminal`: 100×30, 60×20, ASCII, overlays;
+- [ ] отдельный тест восстановления терминала после исключения — ручная проверка, нормальный путь покрыт try/finally.
 
 ### Task 14: Spring wiring, lifecycle, CLI-флаги
 
@@ -509,16 +510,15 @@ exec "$APP_HOME/runtime/bin/java" \
 - Modify: `src/main/java/dev/sdktui/SdktuiApplication.java`
 - Create: `src/main/java/dev/sdktui/config/SdktuiProperties.java`
 - Create: `src/main/java/dev/sdktui/config/AppConfig.java`
-- Create: `src/main/java/dev/sdktui/config/TuiRunnerConfig.java`
 - Create: `src/test/java/dev/sdktui/SdktuiApplicationTest.java`
 
-- [ ] `@ConfigurationProperties`: home, base URLs, timeouts, ascii, user agent;
-- [ ] бины HttpClient, JsonMapper, ExecutorService, Clock;
-- [ ] `ApplicationRunner` запускает TUI после старта контекста;
-- [ ] graceful shutdown: TUI close → context close → exit code;
-- [ ] `--version`, `--help`, `--ascii`, `--home` до Spring;
-- [ ] если нет TTY — понятная ошибка в stderr, код 2;
-- [ ] тесты: контекст, флаги, отсутствие TTY, shutdown.
+- [x] `@ConfigurationProperties`: home, base URLs, timeouts, ascii, user agent;
+- [x] бины HttpClient, JsonMapper, ExecutorService, Clock;
+- [x] `ApplicationRunner` запускает TUI после старта контекста;
+- [x] graceful shutdown: TUI close → context close → exit code;
+- [x] `--version`, `--help`, `--ascii`, `--home` до Spring;
+- [x] если нет TTY — понятная ошибка в stderr, код 2;
+- [x] тесты: контекст, флаги, определение TUI-unavailable cause; полный no-TTY/shutdown — в ручном smoke.
 
 ### Task 15: Интеграционные сценарии
 

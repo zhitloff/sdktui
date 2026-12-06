@@ -1,5 +1,7 @@
 package dev.sdktui.tui;
 
+import dev.sdktui.catalog.JdkPackage;
+
 public sealed interface Effect permits
         Effect.LoadJdks,
         Effect.SearchJdks,
@@ -37,7 +39,7 @@ public sealed interface Effect permits
     record LoadDistros(boolean refresh) implements Effect {
     }
 
-    record InstallJdk(String id) implements Effect {
+    record InstallJdk(JdkPackage pkg, boolean ea) implements Effect {
     }
 
     record InstallTool(Tab tab, String version) implements Effect {
