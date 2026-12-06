@@ -24,9 +24,11 @@ import dev.sdktui.store.InstalledTool;
 public final class Renderer {
 
     private final Theme theme;
+    private final Spinner spinner;
 
     public Renderer(boolean ascii) {
         this.theme = Theme.of(ascii);
+        this.spinner = new Spinner(ascii);
     }
 
     public void render(Screen screen, AppState state) throws IOException {
@@ -100,39 +102,50 @@ public final class Renderer {
     private void drawJdk(TextGraphics graphics, AppState state, int width, int top, int height) {
         JdkState jdk = state.jdk();
         String installedTitle = "Installed " + count(jdk.installed().size())
-                + (jdk.loadingInstalled() ? "  …" : "");
+                + (jdk.loadingInstalled() ? "  " + spinner.frame() : "");
         String remoteTitle = "Available " + count(jdk.remote().size())
                 + (jdk.distro().isBlank() ? "" : " · " + jdk.distro())
                 + (jdk.showAll() ? " · all" : "")
                 + (jdk.showEa() ? " · EA" : "")
-                + (jdk.loadingRemote() ? "  …" : "");
+                + (jdk.loadingRemote() ? "  " + spinner.frame() : "");
+
+        String installedEmpty = jdk.loadingInstalled()
+                ? spinner.frame() + " Loading installed JDKs…"
+                : "No JDKs installed. Install one from Available.";
+        String remoteEmpty = jdk.loadingRemote()
+                ? spinner.frame() + " Loading builds…"
+                : "No builds loaded. Press / to search.";
 
         drawPanes(graphics, state, width, top, height,
                 installedTitle, jdkInstalledRows(state), jdk.selectedInstalled(),
                 remoteTitle, jdkRemoteRows(state), jdk.selectedRemote(),
-                "No JDKs installed. Install one from Available.",
-                "No builds loaded. Press / to search.");
+                installedEmpty, remoteEmpty);
     }
 
     private void drawTool(TextGraphics graphics, AppState state, int width, int top, int height) {
         ToolState tool = state.tool(state.tab());
         String installedTitle = "Installed " + state.tab().title() + " " + count(tool.installed().size())
-                + (tool.loadingInstalled() ? "  …" : "");
+                + (tool.loadingInstalled() ? "  " + spinner.frame() : "");
         String remoteTitle = "Available " + state.tab().title() + " " + count(tool.visibleRemote().size())
                 + (tool.showPre() ? " · pre" : "")
-                + (tool.loadingRemote() ? "  …" : "");
+                + (tool.loadingRemote() ? "  " + spinner.frame() : "");
 
         drawPanes(graphics, state, width, top, height,
                 installedTitle, toolInstalledRows(state), tool.selectedInstalled(),
                 remoteTitle, toolRemoteRows(state), tool.selectedRemote(),
-                "No versions installed.", "No versions loaded. Press r to refresh.");
+                tool.loadingInstalled() ? spinner.frame() + " Loading installed versions…"
+                        : "No versions installed.",
+                tool.loadingRemote() ? spinner.frame() + " Loading versions…"
+                        : "No versions loaded. Press r to refresh.");
     }
 
     private void drawDoctor(TextGraphics graphics, AppState state, int width, int top, int height) {
-        String title = "Diagnostics" + (state.doctor().loading() ? "  …" : "");
+        String title = "Diagnostics" + (state.doctor().loading() ? "  " + spinner.frame() : "");
         drawPane(graphics, 0, top, width, height, title, state.doctor().rows(),
                 state.doctor().selected(), true,
-                "No diagnostics available. Press r to refresh.");
+                state.doctor().loading()
+                        ? spinner.frame() + " Loading diagnostics…"
+                        : "No diagnostics available. Press r to refresh.");
     }
 
     private void drawPanes(
@@ -404,7 +417,14 @@ public final class Renderer {
         graphics.setForegroundColor(state.statusError() ? theme.danger : theme.statusFg);
         graphics.fillRectangle(new TerminalPosition(0, Math.max(0, height - 2)),
                 new TerminalSize(width, 1), ' ');
-        String prefix = state.statusError() ? " ! " : " ● ";
+        String prefix;
+        if (state.statusError()) {
+            prefix = " ! ";
+        } else if (loading(state)) {
+            prefix = " " + spinner.frame() + " ";
+        } else {
+            prefix = " ● ";
+        }
         graphics.putString(0, Math.max(0, height - 2), truncate(prefix + status, width));
 
         graphics.setBackgroundColor(TextColor.ANSI.DEFAULT);
@@ -430,6 +450,17 @@ public final class Renderer {
             case MAVEN -> state.maven().editing();
             case GRADLE -> state.gradle().editing();
             case DOCTOR -> false;
+        };
+    }
+
+    private static boolean loading(AppState state) {
+        return switch (state.tab()) {
+            case JDK -> state.jdk().loadingInstalled()
+                    || state.jdk().loadingRemote()
+                    || state.jdk().distroLoading();
+            case MAVEN -> state.maven().loadingInstalled() || state.maven().loadingRemote();
+            case GRADLE -> state.gradle().loadingInstalled() || state.gradle().loadingRemote();
+            case DOCTOR -> state.doctor().loading();
         };
     }
 
@@ -538,7 +569,9 @@ public final class Renderer {
     private List<String> distroLines(AppState state) {
         JdkState jdk = state.jdk();
         if (jdk.distributions().isEmpty()) {
-            return List.of(jdk.distroLoading() ? "Loading distributions…" : "No distributions loaded.");
+            return List.of(jdk.distroLoading()
+                    ? spinner.frame() + " Loading distributions…"
+                    : "No distributions loaded.");
         }
         List<String> lines = new ArrayList<>();
         for (int i = 0; i < jdk.distributions().size(); i++) {

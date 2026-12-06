@@ -127,6 +127,18 @@ class RendererTest {
     }
 
     @Test
+    void rendersSpinnerWhileJdkListLoads() throws Exception {
+        AppState state = AppState.initial(false)
+                .withJdk(JdkState.empty().withLoadingRemote(true));
+
+        String text = render(new Renderer(false), state, 100, 30);
+
+        assertThat(text)
+                .contains("Loading builds…")
+                .containsAnyOf("⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏");
+    }
+
+    @Test
     void rendersAsciiAndNarrowLayouts() throws Exception {
         AppState state = AppState.initial(false)
                 .withJdk(JdkState.empty().withRemote(List.of(pkg("21.0.1+1"))));
