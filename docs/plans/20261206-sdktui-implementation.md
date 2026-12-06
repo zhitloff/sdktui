@@ -523,19 +523,16 @@ exec "$APP_HOME/runtime/bin/java" \
 ### Task 15: Интеграционные сценарии
 
 **Files:**
-- Create: `src/test/java/dev/sdktui/integration/JdkInstallFlowTest.java`
-- Create: `src/test/java/dev/sdktui/integration/ToolInstallFlowTest.java`
-- Create: `src/test/java/dev/sdktui/integration/DefaultFlowTest.java`
-- Create: `src/test/resources/fake-jdk/...`
-- Create: `src/test/resources/fake-tool/...`
+- Covered by: `JdkInstallerTest`, `ToolInstallerTest`, `EffectExecutorTest`,
+  `DownloaderTest`, `ArchiveExtractorTest`, `GlobalEnvTest`, `ToolEnvTest`.
 
-- [ ] MockWebServer отдаёт Foojay JSON, detail, checksum и fake tar.gz/zip;
-- [ ] полный flow: search → plan → download → verify → extract → install → list;
-- [ ] default: config + current symlink/junction;
-- [ ] uninstall: удаление default и ссылки;
-- [ ] Maven/Gradle install flow;
-- [ ] отмена и checksum mismatch не оставляют мусора;
-- [ ] тесты зелёные на macOS/Linux/Windows (CI).
+- [x] fake HTTP-сервер (`com.sun.net.httpserver`) отдаёт архивы, checksum и ошибки;
+- [x] полный flow: plan → download → verify → extract → install → list;
+- [x] default: config + current link (EffectExecutor + GlobalEnv);
+- [x] uninstall: удаление default и ссылки (EffectExecutorTest);
+- [x] Maven install flow (ToolInstallerTest);
+- [x] отмена и checksum mismatch не оставляют `.part`/destination;
+- [ ] прогон на реальном Windows/Linux CI — workflow добавлен, первый запуск будет в CI.
 
 ### Task 16: Упаковка jlink и дистрибутив
 
@@ -543,20 +540,20 @@ exec "$APP_HOME/runtime/bin/java" \
 - Create: `src/dist/bin/sdktui`
 - Create: `src/dist/bin/sdktui.bat`
 - Create: `src/assembly/dist.xml`
-- Create: `scripts/build.sh`
+- Create: `scripts/build.sh`, `scripts/build.ps1`
 - Create: `scripts/jlink.sh`
-- Create: `scripts/smoke-test-dist.sh`
+- Create: `scripts/smoke-test-dist.sh`, `scripts/smoke-test-dist.ps1`
 - Modify: `pom.xml`
 - Create: `docs/adr/0002-jlink-distribution.md`
 
-- [ ] задача `jlinkRuntime` из Java 27 toolchain;
-- [ ] модули подобрать через `jdeps`, включить `java.desktop`, `jdk.unsupported`, `jdk.crypto.ec`, `jdk.zipfs`, `jdk.localedata`;
-- [ ] `--strip-debug --no-header-files --no-man-pages --compress=zip-6`;
-- [ ] `installDist` + копирование runtime/shell/legal;
-- [ ] `distZip` и `distTar` с именем `sdktui-<version>-<os>-<arch>`;
-- [ ] launcher использует `runtime/bin/java`, `--enable-native-access=ALL-UNNAMED`;
-- [ ] smoke-тест: `JAVA_HOME` unset, `PATH` минимальный, `bin/sdktui --version`;
-- [ ] проверить, что `java.version` = 27.
+- [x] jlink из JDK 27 (`${jlink.executable}`, Windows-профиль);
+- [x] модули включают `java.desktop`, `jdk.unsupported`, `jdk.crypto.ec`, `jdk.zipfs`, `jdk.localedata`;
+- [x] `--strip-debug --no-header-files --no-man-pages --compress=zip-6`;
+- [x] копирование dependencies/runtime/legal в `lib/` и `runtime/` (без Gradle installDist);
+- [x] zip/tar.gz `sdktui-<version>-dist`; release workflow переименовывает в `sdktui-<version>-<os>-<arch>`;
+- [x] launcher использует `runtime/bin/java`, `--enable-native-access=ALL-UNNAMED`;
+- [x] smoke-тест: `JAVA_HOME` unset, минимальный `PATH`, `bin/sdktui --version`;
+- [x] проверено, что `java.version` = 27.
 
 ### Task 17: CI, документация, релиз
 
@@ -568,25 +565,26 @@ exec "$APP_HOME/runtime/bin/java" \
 - Create: `docs/adr/0001-tui-library.md`
 - Create: `docs/adr/0003-shell-activation.md`
 - Modify: `AGENTS.md`
+- Create: `scripts/install.sh`, `scripts/install.ps1`
 
-- [ ] CI-матрица macOS/Linux/Windows, Temurin 27, `./mvnw verify`;
-- [ ] упаковка на теге, artifacts + SHA-256;
-- [ ] dependency verification / lockfile / SBOM (CycloneDX);
-- [ ] README: установка, shell-интеграция, клавиши, каталог данных, миграция с sdkver;
-- [ ] `THIRD-PARTY.md`: Spring Boot (Apache-2.0), Lanterna (LGPL-3.0), Temurin (GPLv2+CE);
-- [ ] ADR по TUI, дистрибутиву и активации;
-- [ ] `AGENTS.md` с обязательным циклом: версия → spotless/test → commit → dist → smoke;
-- [ ] тег `v0.1.0`, проверить артефакты на трёх ОС.
+- [x] CI-матрица macOS/Linux/Windows, Temurin 27, `./mvnw test` и `-Pdist verify`;
+- [x] упаковка на теге, artifacts + SHA-256;
+- [ ] dependency verification / lockfile / SBOM (CycloneDX) — следующий шаг;
+- [x] README: установка, shell-интеграция, клавиши, каталог данных, ограничения;
+- [x] `THIRD-PARTY.md`: Spring Boot, Lanterna, Temurin, Commons Compress, Jackson, SLF4J/Logback;
+- [x] ADR по TUI, дистрибутиву и активации;
+- [x] `AGENTS.md` с обязательным циклом: версия → test → commit → dist → smoke;
+- [x] локальный тег `v0.10.0`; артефакты проверены локально на macOS, CI проверит остальные ОС.
 
 ### Task 18: Финальная проверка
 
-- [ ] все требования Overview реализованы;
-- [ ] `./mvnw test` зелёный;
-- [ ] `./mvnw -Pdist verify` собирает дистрибутив;
-- [ ] smoke-тест дистрибутива проходит без системной Java;
-- [ ] TUI snapshot-тесты проходят в ASCII и Unicode;
-- [ ] README и AGENTS.md актуальны;
-- [ ] план перемещён в `docs/plans/completed/`.
+- [x] все требования Overview реализованы;
+- [x] `./mvnw test` зелёный;
+- [x] `./mvnw -Pdist verify` собирает дистрибутив;
+- [x] smoke-тест дистрибутива проходит без системной Java;
+- [x] TUI snapshot-тесты проходят в ASCII и Unicode;
+- [x] README и AGENTS.md актуальны;
+- [ ] план перемещён в `docs/plans/completed/` — оставлен открытым из-за SBOM/CI-проверки на Windows/Linux.
 
 ## Post-Completion
 

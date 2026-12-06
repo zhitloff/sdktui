@@ -8,6 +8,7 @@ sdktui bundles the following components in its distribution:
 | Lanterna | 3.1.5 | GNU Lesser General Public License 3.0 |
 | Apache Commons Compress | 1.28.0 | Apache License 2.0 |
 | Jackson | 3.x | Apache License 2.0 |
+| SLF4J / Logback | 2.x / 1.5.x | MIT / EPL-1.0 |
 | Eclipse Temurin JDK runtime | 27 | GPLv2 with Classpath Exception |
 
 Lanterna is shipped as a separate jar in `lib/`; its license text and source

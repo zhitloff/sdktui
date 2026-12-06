@@ -124,6 +124,23 @@ class EffectExecutorTest {
     }
 
     @Test
+    void uninstallsJdkAndClearsDefault() throws Exception {
+        writeJdk("temurin-21.0.1+1");
+        InstalledJdk jdk = jdks.byId("temurin-21.0.1+1").orElseThrow();
+        configs.save(dev.sdktui.store.Config.empty().withDefault(jdk.id()));
+        globalEnv.enable(jdk);
+
+        executor.dispatch(new Effect.UninstallJdk(jdk.id()));
+        Event event = executor.poll(Duration.ofSeconds(2));
+
+        assertThat(event).isInstanceOfSatisfying(Event.RemovedFinished.class,
+                removed -> assertThat(removed.error()).isNull());
+        assertThat(jdks.list()).isEmpty();
+        assertThat(configs.load().defaultJdk()).isNull();
+        assertThat(links.target(paths.currentHome())).isEmpty();
+    }
+
+    @Test
     void writesActivateOnExit() throws Exception {
         executor.dispatch(new Effect.ActivateOnExit());
         Event event = executor.poll(Duration.ofSeconds(2));

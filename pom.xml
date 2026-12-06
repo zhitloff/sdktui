@@ -13,7 +13,7 @@
 
     <groupId>dev.sdktui</groupId>
     <artifactId>sdktui</artifactId>
-    <version>0.9.0</version>
+    <version>0.10.0</version>
     <name>sdktui</name>
     <description>TUI manager for JDK, Maven and Gradle versions</description>
 
@@ -32,6 +32,7 @@
         <maven-dependency-plugin.version>3.11.0</maven-dependency-plugin.version>
         <maven-assembly-plugin.version>3.8.0</maven-assembly-plugin.version>
         <exec-maven-plugin.version>3.8.0</exec-maven-plugin.version>
+        <jlink.executable>${java.home}/bin/jlink</jlink.executable>
     </properties>
 
     <dependencies>
@@ -142,6 +143,18 @@
 
     <profiles>
         <profile>
+            <id>windows-jlink</id>
+            <activation>
+                <os>
+                    <family>windows</family>
+                </os>
+            </activation>
+            <properties>
+                <jlink.executable>${java.home}/bin/jlink.exe</jlink.executable>
+            </properties>
+        </profile>
+
+        <profile>
             <id>dist</id>
             <build>
                 <plugins>
@@ -197,7 +210,7 @@
                                     <goal>exec</goal>
                                 </goals>
                                 <configuration>
-                                    <executable>${java.home}/bin/jlink</executable>
+                                    <executable>${jlink.executable}</executable>
                                     <arguments>
                                         <argument>--add-modules</argument>
                                         <argument>java.base,java.logging,java.management,java.naming,java.net.http,java.security.jgss,java.sql,java.xml,java.desktop,jdk.crypto.ec,jdk.unsupported,jdk.zipfs,jdk.charsets,jdk.localedata</argument>

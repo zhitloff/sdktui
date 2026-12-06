@@ -1,0 +1,88 @@
+name: Release
+
+on:
+  push:
+    tags: [ 'v*' ]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ ubuntu-latest, macos-latest, windows-latest ]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '27'
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: ${{ runner.os }}-maven-${{ hashFiles('**/pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}
+      - name: Build distribution
+        shell: bash
+        run: ./mvnw -B -Pdist verify
+      - name: Smoke test (Unix)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: ./scripts/smoke-test-dist.sh target/sdktui-*-dist.zip
+      - name: Smoke test (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $dist = Get-ChildItem target -Filter 'sdktui-*-dist.zip' | Select-Object -First 1
+          ./scripts/smoke-test-dist.ps1 -Dist $dist.FullName
+      - name: Rename and checksum
+        shell: bash
+        run: |
+          VERSION=$(./mvnw -q help:evaluate -Dexpression=project.version -DforceStdout | tail -n 1)
+          case "$(uname -s)" in
+            Darwin) OS=macos ;;
+            Linux) OS=linux ;;
+            MINGW*|MSYS*|CYGWIN*) OS=windows ;;
+            *) OS=unknown ;;
+          esac
+          ARCH=$(uname -m)
+          cd target
+          mv "sdktui-${VERSION}-dist.zip" "sdktui-${VERSION}-${OS}-${ARCH}.zip"
+          mv "sdktui-${VERSION}-dist.tar.gz" "sdktui-${VERSION}-${OS}-${ARCH}.tar.gz"
+          if command -v sha256sum >/dev/null 2>&1; then
+            sha256sum "sdktui-${VERSION}-${OS}-${ARCH}.zip" "sdktui-${VERSION}-${OS}-${ARCH}.tar.gz" > "sdktui-${VERSION}-${OS}-${ARCH}.sha256"
+          else
+            shasum -a 256 "sdktui-${VERSION}-${OS}-${ARCH}.zip" "sdktui-${VERSION}-${OS}-${ARCH}.tar.gz" > "sdktui-${VERSION}-${OS}-${ARCH}.sha256"
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ runner.os }}
+          path: |
+            target/sdktui-*-macos-*.zip
+            target/sdktui-*-macos-*.tar.gz
+            target/sdktui-*-macos-*.sha256
+            target/sdktui-*-linux-*.zip
+            target/sdktui-*-linux-*.tar.gz
+            target/sdktui-*-linux-*.sha256
+            target/sdktui-*-windows-*.zip
+            target/sdktui-*-windows-*.tar.gz
+            target/sdktui-*-windows-*.sha256
+
+  release:
+    name: Publish
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: artifacts/*
+          generate_release_notes: true
