@@ -132,6 +132,8 @@ class DoctorServiceTest {
 
         assertThat(report.rows(false))
                 .anyMatch(row -> row.contains("Data home"))
+                .anyMatch(row -> row.contains("Vendors config"))
+                .anyMatch(row -> row.contains("vendors.json"))
                 .anyMatch(row -> row.contains("Default JDK"))
                 .anyMatch(row -> row.contains("Warnings:"));
     }

@@ -1,5 +1,7 @@
 package dev.sdktui.doctor;
 
+import java.nio.file.InvalidPathException;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -37,6 +39,7 @@ public record DoctorReport(
     public List<String> rows(boolean verbose) {
         List<String> rows = new ArrayList<>();
         rows.add("Data home:         " + home);
+        rows.add("Vendors config:    " + vendorsPath());
         rows.add("sdktui:            " + appVersion);
         rows.add("Bundled Java:      " + runtimeVersion);
         rows.add("Shell integration: " + shell);
@@ -87,6 +90,17 @@ public record DoctorReport(
 
     private static String orDash(String value) {
         return value == null || value.isBlank() ? "-" : value;
+    }
+
+    private String vendorsPath() {
+        if (home == null || home.isBlank()) {
+            return "-";
+        }
+        try {
+            return Path.of(home).resolve("vendors.json").toString();
+        } catch (InvalidPathException e) {
+            return home + "/vendors.json";
+        }
     }
 
     private static boolean notBlank(String value) {

@@ -85,6 +85,8 @@ class RendererTest {
         assertThat(text)
                 .contains("Diagnostics")
                 .contains("Data home")
+                .contains("Vendors config")
+                .contains("/home/vendors.json")
                 .contains("warning one");
     }
 
