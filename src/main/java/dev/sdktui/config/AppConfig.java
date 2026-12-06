@@ -17,6 +17,9 @@ import dev.sdktui.catalog.MavenToolCatalog;
 import dev.sdktui.catalog.ToolCatalogRegistry;
 import dev.sdktui.fetch.Downloader;
 import dev.sdktui.fetch.HttpFetcher;
+import dev.sdktui.install.ChecksumResolver;
+import dev.sdktui.install.JdkInstaller;
+import dev.sdktui.install.ToolInstaller;
 import dev.sdktui.store.ConfigStore;
 import dev.sdktui.store.JdkStore;
 import dev.sdktui.store.JsonFiles;
@@ -123,5 +126,48 @@ public class AppConfig {
     public ToolCatalogRegistry toolCatalogRegistry(
             MavenToolCatalog maven, GradleToolCatalog gradle) {
         return new ToolCatalogRegistry(maven, gradle);
+    }
+
+    @Bean
+    public ChecksumResolver checksumResolver(HttpFetcher http) {
+        return new ChecksumResolver(http);
+    }
+
+    @Bean
+    public JdkInstaller jdkInstaller(
+            Paths paths,
+            JdkCatalog jdkCatalog,
+            Downloader downloader,
+            ArchiveExtractor archiveExtractor,
+            JsonFiles json,
+            Clock clock,
+            ChecksumResolver checksumResolver) {
+        return new JdkInstaller(
+                paths,
+                jdkCatalog,
+                downloader,
+                archiveExtractor,
+                json,
+                clock,
+                checksumResolver);
+    }
+
+    @Bean
+    public ToolInstaller toolInstaller(
+            Paths paths,
+            ToolCatalogRegistry catalogs,
+            Downloader downloader,
+            ArchiveExtractor archiveExtractor,
+            JsonFiles json,
+            Clock clock,
+            ChecksumResolver checksumResolver) {
+        return new ToolInstaller(
+                paths,
+                catalogs,
+                downloader,
+                archiveExtractor,
+                json,
+                clock,
+                checksumResolver);
     }
 }

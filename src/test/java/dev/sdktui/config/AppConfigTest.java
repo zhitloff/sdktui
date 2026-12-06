@@ -15,6 +15,9 @@ import dev.sdktui.catalog.MavenToolCatalog;
 import dev.sdktui.catalog.ToolCatalogRegistry;
 import dev.sdktui.fetch.Downloader;
 import dev.sdktui.fetch.HttpFetcher;
+import dev.sdktui.install.ChecksumResolver;
+import dev.sdktui.install.JdkInstaller;
+import dev.sdktui.install.ToolInstaller;
 import dev.sdktui.store.ConfigStore;
 import dev.sdktui.store.JdkStore;
 import dev.sdktui.store.Paths;
@@ -46,6 +49,9 @@ class AppConfigTest {
                     assertThat(context).hasSingleBean(MavenToolCatalog.class);
                     assertThat(context).hasSingleBean(GradleToolCatalog.class);
                     assertThat(context).hasSingleBean(ToolCatalogRegistry.class);
+                    assertThat(context).hasSingleBean(ChecksumResolver.class);
+                    assertThat(context).hasSingleBean(JdkInstaller.class);
+                    assertThat(context).hasSingleBean(ToolInstaller.class);
                     assertThat(context.getBean(CatalogProperties.class).foojayBaseUrl())
                             .isEqualTo("https://api.foojay.io");
                     assertThat(context.getBean(Paths.class).home())

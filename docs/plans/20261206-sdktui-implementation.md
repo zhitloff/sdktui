@@ -364,28 +364,40 @@ exec "$APP_HOME/runtime/bin/java" \
 - Create: `src/main/java/dev/sdktui/install/JdkInstaller.java`
 - Create: `src/main/java/dev/sdktui/install/JdkPlan.java`
 - Create: `src/main/java/dev/sdktui/install/InstallRequest.java`
+- Create: `src/main/java/dev/sdktui/install/InstallException.java`
+- Create: `src/main/java/dev/sdktui/install/InstallSupport.java`
+- Create: `src/main/java/dev/sdktui/install/ChecksumResolver.java`
 - Create: `src/main/java/dev/sdktui/install/JdkHomeFinder.java`
 - Create: `src/test/java/dev/sdktui/install/JdkInstallerTest.java`
+- Create: `src/test/java/dev/sdktui/install/JdkHomeFinderTest.java`
+- Create: `src/test/java/dev/sdktui/install/ChecksumResolverTest.java`
+- Create: `src/test/java/dev/sdktui/testsupport/TestArchives.java`
 
-- [ ] `plan`: выбрать лучшую сборку, получить detail, вычислить id/dest, cached/installed;
-- [ ] `execute`: ensure paths, download, verify, extract во временный каталог;
-- [ ] `findJDKHome` с поддержкой macOS bundle;
-- [ ] atomic move в `jdks/<id>`, запись `sdktui.json`;
-- [ ] обработка already installed/force, cleanup при ошибке;
-- [ ] тесты: успех, cached, checksum mismatch, уже установлен, wrapper-каталог, macOS layout.
+- [x] `plan`: выбрать лучшую сборку, получить detail, вычислить id/dest, cached/installed;
+- [x] fallback для полной версии (`21.0.5`): повторный запрос по major + локальный фильтр;
+- [x] `execute`: ensure paths, download, verify, extract во временный каталог;
+- [x] `findJDKHome` с поддержкой macOS bundle;
+- [x] atomic move в `jdks/<id>`, запись `sdktui.json`;
+- [x] checksum inline и из `checksum_uri`;
+- [x] кэш архива: проверка checksum, перекачивание битого кэша;
+- [x] обработка already installed/force, cleanup при ошибке;
+- [x] тесты: успех, cached, corrupt cache, checksum mismatch, уже установлен, wrapper-каталог, macOS layout, fallback, makeId.
 
 ### Task 8: Установка Maven/Gradle
 
 **Files:**
 - Create: `src/main/java/dev/sdktui/install/ToolInstaller.java`
 - Create: `src/main/java/dev/sdktui/install/ToolPlan.java`
+- Create: `src/main/java/dev/sdktui/install/ToolHomeFinder.java`
 - Create: `src/test/java/dev/sdktui/install/ToolInstallerTest.java`
+- Create: `src/test/java/dev/sdktui/install/ToolHomeFinderTest.java`
 
-- [ ] plan/execute по аналогии с JDK;
-- [ ] find home по `bin/mvn`/`bin/gradle`;
-- [ ] checksum из inline/URL;
-- [ ] meta `sdktui.json`;
-- [ ] тесты: успех, кэш, уже установлен, неверный checksum, отсутствующий executable.
+- [x] plan/execute по аналогии с JDK;
+- [x] find home по `bin/mvn`/`bin/gradle`, включая base executable для Windows;
+- [x] checksum из inline/URL;
+- [x] meta `sdktui.json`;
+- [x] кэш архива и force-переустановка;
+- [x] тесты: успех, кэш, уже установлен, неверный checksum, отсутствующий executable.
 
 ### Task 9: Постоянное окружение
 

@@ -17,7 +17,7 @@ public final class ToolCatalogRegistry {
         this((ToolCatalog) maven, (ToolCatalog) gradle);
     }
 
-    ToolCatalogRegistry(ToolCatalog maven, ToolCatalog gradle) {
+    public ToolCatalogRegistry(ToolCatalog maven, ToolCatalog gradle) {
         this.catalogs = Map.of(
                 ToolRegistry.MAVEN, maven,
                 ToolRegistry.GRADLE, gradle);
