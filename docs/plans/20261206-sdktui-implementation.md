@@ -222,37 +222,50 @@ exec "$APP_HOME/runtime/bin/java" \
 - Create: `src/main/java/dev/sdktui/domain/VersionSpec.java`
 - Create: `src/main/java/dev/sdktui/domain/DistroAliases.java`
 - Create: `src/main/java/dev/sdktui/domain/Platform.java`
+- Create: `src/main/java/dev/sdktui/domain/Tool.java`
+- Create: `src/main/java/dev/sdktui/domain/ToolRegistry.java`
 - Create: `src/test/java/dev/sdktui/domain/JavaVersionTest.java`
 - Create: `src/test/java/dev/sdktui/domain/VersionSpecTest.java`
+- Create: `src/test/java/dev/sdktui/domain/PlatformTest.java`
+- Create: `src/test/java/dev/sdktui/domain/ToolRegistryTest.java`
 
-- [ ] `JavaVersion.parse` для `21.0.13.1+2`, `17.0.21+9`, `25-ea+36`, `1.8.0_402`;
-- [ ] `compareTo`: numeric parts, EA ниже GA, build tie-breaker;
-- [ ] `matches` по числовому префиксу;
-- [ ] `VersionSpec.parse` для `temurin@21`, `temurin-21.0.13.1+2`, `21`;
-- [ ] алиасы дистрибутивов и `APIValue`;
-- [ ] `Platform` — OS, arch, archive (zip/tar.gz), java executable;
-- [ ] тесты: все формы версий, сравнение, EA/GA, spec, алиасы.
+- [x] `JavaVersion.parse` для `21.0.13.1+2`, `17.0.21+9`, `25-ea+36`, `1.8.0_402`;
+- [x] `compareTo`: numeric parts, EA ниже GA, build tie-breaker;
+- [x] `matches` по числовому префиксу;
+- [x] `VersionSpec.parse` для `temurin@21`, `temurin-21.0.13.1+2`, `21`;
+- [x] алиасы дистрибутивов и `APIValue`;
+- [x] `Platform` — OS, arch, archive (zip/tar.gz), java executable;
+- [x] `Tool`/`ToolRegistry` с платформенными `mvn`/`mvn.cmd`, `gradle`/`gradle.bat`;
+- [x] тесты: все формы версий, сравнение, EA/GA, spec, алиасы, платформа, tool registry.
 
 ### Task 2: Paths, config, store
 
 **Files:**
 - Create: `src/main/java/dev/sdktui/store/Paths.java`
+- Create: `src/main/java/dev/sdktui/store/JsonFiles.java`
 - Create: `src/main/java/dev/sdktui/store/ConfigStore.java`
 - Create: `src/main/java/dev/sdktui/store/Config.java`
 - Create: `src/main/java/dev/sdktui/store/JdkStore.java`
 - Create: `src/main/java/dev/sdktui/store/ToolStore.java`
 - Create: `src/main/java/dev/sdktui/store/InstalledJdk.java`
 - Create: `src/main/java/dev/sdktui/store/InstalledTool.java`
-- Create: `src/main/java/dev/sdktui/store/MetaFiles.java`
+- Create: `src/main/java/dev/sdktui/config/SdktuiProperties.java`
+- Create: `src/main/java/dev/sdktui/config/AppConfig.java`
 - Create: `src/test/java/dev/sdktui/store/PathsTest.java`
+- Create: `src/test/java/dev/sdktui/store/JsonFilesTest.java`
+- Create: `src/test/java/dev/sdktui/store/ConfigStoreTest.java`
 - Create: `src/test/java/dev/sdktui/store/JdkStoreTest.java`
+- Create: `src/test/java/dev/sdktui/store/ToolStoreTest.java`
+- Create: `src/test/java/dev/sdktui/config/SdktuiPropertiesTest.java`
+- Create: `src/test/java/dev/sdktui/config/AppConfigTest.java`
 
-- [ ] `Paths` с `SDKTUI_HOME`, ленивым созданием каталогов, всеми подкаталогами;
-- [ ] `Config` (default, distro, tools) и атомарная запись JSON;
-- [ ] `JdkStore`: list, find by id/spec, delete, write meta;
-- [ ] `ToolStore`: list, find, delete, write meta;
-- [ ] чтение legacy `sdkver.json` как fallback;
-- [ ] тесты: пустой home, отсутствующий meta, сортировка, атомарная запись, невалидный id.
+- [x] `Paths` с `SDKTUI_HOME`, ленивым созданием каталогов, всеми подкаталогами;
+- [x] `Config` (default, distro, tools) и атомарная запись JSON;
+- [x] `JdkStore`: list, find by id/spec, delete, write meta;
+- [x] `ToolStore`: list, find, delete, write meta;
+- [x] чтение legacy `sdkver.json` как fallback;
+- [x] Spring-бины `SdktuiProperties`, `JsonMapper`, `Paths`, `ConfigStore`, `JdkStore`, `ToolStore`;
+- [x] тесты: пустой home, отсутствующий meta, сортировка, атомарная запись, невалидный id, Jackson 3, Spring-контекст.
 
 ### Task 3: Безопасная распаковка
 

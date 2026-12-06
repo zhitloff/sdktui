@@ -1,0 +1,37 @@
+package dev.sdktui.config;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.nio.file.Path;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+
+import dev.sdktui.store.ConfigStore;
+import dev.sdktui.store.JdkStore;
+import dev.sdktui.store.Paths;
+import dev.sdktui.store.ToolStore;
+import tools.jackson.databind.json.JsonMapper;
+
+class AppConfigTest {
+
+    @TempDir
+    Path tmp;
+
+    @Test
+    void wiresStorageBeans() {
+        new ApplicationContextRunner()
+                .withUserConfiguration(AppConfig.class)
+                .withPropertyValues("sdktui.home=" + tmp.resolve("home"))
+                .run(context -> {
+                    assertThat(context).hasNotFailed();
+                    assertThat(context).hasSingleBean(JsonMapper.class);
+                    assertThat(context).hasSingleBean(Paths.class);
+                    assertThat(context).hasSingleBean(ConfigStore.class);
+                    assertThat(context).hasSingleBean(JdkStore.class);
+                    assertThat(context).hasSingleBean(ToolStore.class);
+                    assertThat(context.getBean(Paths.class).home())
+                            .isEqualTo(tmp.resolve("home").toAbsolutePath().normalize());
+                });
+    }
+}
