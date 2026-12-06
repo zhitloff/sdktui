@@ -7,6 +7,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 
+import dev.sdktui.archive.ArchiveExtractor;
+import dev.sdktui.fetch.Downloader;
 import dev.sdktui.store.ConfigStore;
 import dev.sdktui.store.JdkStore;
 import dev.sdktui.store.Paths;
@@ -30,6 +32,8 @@ class AppConfigTest {
                     assertThat(context).hasSingleBean(ConfigStore.class);
                     assertThat(context).hasSingleBean(JdkStore.class);
                     assertThat(context).hasSingleBean(ToolStore.class);
+                    assertThat(context).hasSingleBean(Downloader.class);
+                    assertThat(context).hasSingleBean(ArchiveExtractor.class);
                     assertThat(context.getBean(Paths.class).home())
                             .isEqualTo(tmp.resolve("home").toAbsolutePath().normalize());
                 });

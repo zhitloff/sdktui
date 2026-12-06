@@ -1,9 +1,14 @@
 package dev.sdktui.config;
 
+import java.net.http.HttpClient;
+import java.time.Duration;
+
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import dev.sdktui.archive.ArchiveExtractor;
+import dev.sdktui.fetch.Downloader;
 import dev.sdktui.store.ConfigStore;
 import dev.sdktui.store.JdkStore;
 import dev.sdktui.store.JsonFiles;
@@ -43,5 +48,28 @@ public class AppConfig {
     @Bean
     public ToolStore toolStore(Paths paths, JsonFiles json) {
         return new ToolStore(paths, json);
+    }
+
+    @Bean
+    public HttpClient httpClient(SdktuiProperties properties) {
+        return HttpClient.newBuilder()
+                .connectTimeout(properties.http().connectTimeout())
+                .followRedirects(HttpClient.Redirect.NORMAL)
+                .build();
+    }
+
+    @Bean
+    public Downloader downloader(HttpClient httpClient, SdktuiProperties properties) {
+        return new Downloader(
+                httpClient,
+                properties.userAgent(),
+                properties.http().requestTimeout(),
+                3,
+                Duration.ofMillis(500));
+    }
+
+    @Bean
+    public ArchiveExtractor archiveExtractor() {
+        return new ArchiveExtractor();
     }
 }

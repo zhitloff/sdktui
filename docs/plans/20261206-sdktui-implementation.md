@@ -271,35 +271,42 @@ exec "$APP_HOME/runtime/bin/java" \
 
 **Files:**
 - Create: `src/main/java/dev/sdktui/archive/ArchiveExtractor.java`
-- Create: `src/main/java/dev/sdktui/archive/ZipExtractor.java`
-- Create: `src/main/java/dev/sdktui/archive/TarGzExtractor.java`
-- Create: `src/main/java/dev/sdktui/archive/SafePath.java`
+- Create: `src/main/java/dev/sdktui/archive/ArchiveException.java`
 - Create: `src/test/java/dev/sdktui/archive/ArchiveExtractorTest.java`
 
-- [ ] определить формат по имени/магии;
-- [ ] zip и tar.gz через Commons Compress;
-- [ ] запрет `..`, абсолютных путей, выхода symlink/hardlink за temp;
-- [ ] лимиты: общий размер, число файлов, коэффициент сжатия;
-- [ ] сохранение executable-бита на Unix;
-- [ ] тесты: обычный архив, wrapper-каталог, macOS `Contents/Home`, path traversal, zip bomb, symlink escape.
+- [x] определить формат по имени/магии;
+- [x] zip и tar.gz через Commons Compress;
+- [x] запрет `..`, абсолютных путей, выхода symlink/hardlink за temp;
+- [x] лимиты: общий размер, число файлов, коэффициент сжатия;
+- [x] сохранение executable-бита на Unix и дефолтные права для `bin/`;
+- [x] тесты: обычный архив, wrapper-каталог, path traversal, zip bomb, symlink escape/safe symlink;
+- [ ] отдельный тест macOS `Contents/Home` — будет покрыт `JdkHomeFinder` в Task 7.
 
 ### Task 4: Download и checksums
 
 **Files:**
 - Create: `src/main/java/dev/sdktui/fetch/Downloader.java`
 - Create: `src/main/java/dev/sdktui/fetch/Checksum.java`
+- Create: `src/main/java/dev/sdktui/fetch/ChecksumSpec.java`
+- Create: `src/main/java/dev/sdktui/fetch/ChecksumMismatchException.java`
+- Create: `src/main/java/dev/sdktui/fetch/SizeMismatchException.java`
+- Create: `src/main/java/dev/sdktui/fetch/FetchException.java`
+- Create: `src/main/java/dev/sdktui/fetch/DownloadResult.java`
 - Create: `src/main/java/dev/sdktui/fetch/ProgressEvent.java`
 - Create: `src/main/java/dev/sdktui/fetch/ProgressListener.java`
 - Create: `src/main/java/dev/sdktui/fetch/CancellationToken.java`
 - Create: `src/test/java/dev/sdktui/fetch/DownloaderTest.java`
 - Create: `src/test/java/dev/sdktui/fetch/ChecksumTest.java`
 
-- [ ] streaming download в `.part` с `MessageDigest`;
-- [ ] progress events с throttle;
-- [ ] retry 3 раза, backoff, отмена;
-- [ ] проверка content-length, checksum, переименование `.part`;
-- [ ] определение алгоритма по длине digest/URL;
-- [ ] тесты: успех, checksum mismatch, обрыв соединения, отмена, retry, cached archive.
+- [x] streaming download в `.part` с `MessageDigest`;
+- [x] progress events с throttle;
+- [x] retry 3 раза, backoff, отмена;
+- [x] проверка content-length, checksum, переименование `.part`;
+- [x] определение алгоритма по длине digest/URL;
+- [x] тесты: успех, checksum mismatch, size mismatch, отмена, retry 5xx, non-retry 404, SHA-256 по умолчанию.
+
+Кэширование уже скачанных архивов и повторное использование `.part` проверим
+в установщиках (Task 7–8), где известен ожидаемый размер и checksum.
 
 ### Task 5: Foojay и каталог дистрибутивов
 
