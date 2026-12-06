@@ -16,6 +16,8 @@ TUI-менеджер версий **JDK, Apache Maven и Gradle**. Единст�
 - версия по умолчанию: `current`, `current-maven`, `current-gradle`;
 - shell-интеграция и activate-on-exit;
 - Doctor-диагностика окружения и предупреждений;
+- аккуратный вид: rounded-рамки, RGB-палитра, бейджи `[LTS]`/`[installed]`,
+  скроллбары, статус-бар и overlay-диалоги; ASCII-режим для узких терминалов;
 - данные только в `~/.sdktui` (или `SDKTUI_HOME`).
 
 ## Требования для сборки
