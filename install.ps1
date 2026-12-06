@@ -1,12 +1,12 @@
 # sdktui installer for Windows.
 #
 # Usage (PowerShell):
-#   irm https://github.com/sdktui/sdktui/releases/latest/download/install.ps1 | iex
+#   irm https://github.com/zhitloff/sdktui/releases/latest/download/install.ps1 | iex
 #
 # Environment variables:
 #   SDKTUI_VERSION        version to install (default: latest release)
 #   SDKTUI_PREFIX         install directory (default: %LOCALAPPDATA%\sdktui)
-#   SDKTUI_REPO           GitHub repository (default: sdktui/sdktui)
+#   SDKTUI_REPO           GitHub repository (default: zhitloff/sdktui)
 #   SDKTUI_DOWNLOAD_BASE  base URL with release assets (default: GitHub releases)
 #   SDKTUI_DIST           install a local .zip instead of downloading
 #   SDKTUI_SHA256         expected SHA-256 for SDKTUI_DIST
@@ -22,7 +22,7 @@ function Fail([string]$Message) {
     throw "sdktui: $Message"
 }
 
-$repo = if ($env:SDKTUI_REPO) { $env:SDKTUI_REPO } else { 'sdktui/sdktui' }
+$repo = if ($env:SDKTUI_REPO) { $env:SDKTUI_REPO } else { 'zhitloff/sdktui' }
 $version = $env:SDKTUI_VERSION
 $localDist = $env:SDKTUI_DIST
 $prefix = if ($env:SDKTUI_PREFIX) {

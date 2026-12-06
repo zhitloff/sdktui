@@ -85,7 +85,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Set installer repository
         shell: bash
-        run: sed -i "s|sdktui/sdktui|${{ github.repository }}|g" install.sh install.ps1
+        run: sed -i "s|zhitloff/sdktui|${{ github.repository }}|g" install.sh install.ps1
       - uses: actions/download-artifact@v4
         with:
           path: artifacts

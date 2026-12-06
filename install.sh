@@ -2,20 +2,20 @@
 # sdktui installer for macOS and Linux.
 #
 # Usage:
-#   curl -fsSL https://github.com/sdktui/sdktui/releases/latest/download/install.sh | bash
+#   curl -fsSL https://github.com/zhitloff/sdktui/releases/latest/download/install.sh | bash
 #
 # Environment variables:
 #   SDKTUI_VERSION        version to install (default: latest release)
 #   SDKTUI_PREFIX         install directory (default: ~/.local/share/sdktui)
 #   SDKTUI_BIN_DIR        directory for the sdktui launcher (default: ~/.local/bin)
-#   SDKTUI_REPO           GitHub repository (default: sdktui/sdktui)
+#   SDKTUI_REPO           GitHub repository (default: zhitloff/sdktui)
 #   SDKTUI_DOWNLOAD_BASE  base URL with release assets (default: GitHub releases)
 #   SDKTUI_DIST           install a local .tar.gz or .zip instead of downloading
 #   SDKTUI_SHA256         expected SHA-256 for SDKTUI_DIST
 
 set -euo pipefail
 
-REPO="${SDKTUI_REPO:-sdktui/sdktui}"
+REPO="${SDKTUI_REPO:-zhitloff/sdktui}"
 VERSION="${SDKTUI_VERSION:-}"
 PREFIX="${SDKTUI_PREFIX:-$HOME/.local/share/sdktui}"
 BIN_DIR="${SDKTUI_BIN_DIR:-$HOME/.local/bin}"

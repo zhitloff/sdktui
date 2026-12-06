@@ -76,29 +76,30 @@ unzip target/sdktui-<version>-dist.zip -d /tmp/sdktui
 Одной командой (macOS/Linux):
 
 ```bash
-curl -fsSL https://github.com/sdktui/sdktui/releases/latest/download/install.sh | bash
+curl -fsSL https://github.com/zhitloff/sdktui/releases/latest/download/install.sh | bash
 ```
 
 Windows PowerShell:
 
 ```powershell
-irm https://github.com/sdktui/sdktui/releases/latest/download/install.ps1 | iex
+irm https://github.com/zhitloff/sdktui/releases/latest/download/install.ps1 | iex
 ```
 
-Если проект опубликован в другом репозитории, замените `sdktui/sdktui` в URL
-и/или задайте `SDKTUI_REPO=<owner>/<repo>`. Установщик определяет OS и
-архитектуру, скачивает нужный архив из GitHub Releases, проверяет SHA-256 и
-устанавливает приложение. Пока релизов нет, тот же скрипт можно взять из
-ветки `main`: `https://raw.githubusercontent.com/<owner>/sdktui/main/install.sh`.
+Если проект опубликован в другом репозитории (форк), замените
+`zhitloff/sdktui` в URL и/или задайте `SDKTUI_REPO=<owner>/<repo>`.
+Установщик определяет OS и архитектуру, скачивает нужный архив из GitHub
+Releases, проверяет SHA-256 и устанавливает приложение. Пока релизов нет, тот
+же скрипт можно взять из ветки `master`:
+`https://raw.githubusercontent.com/<owner>/sdktui/master/install.sh`.
 
 Параметры установщика:
 
 | Переменная | По умолчанию | Назначение |
 | --- | --- | --- |
-| `SDKTUI_VERSION` | последний релиз | версия, например `0.16.0` |
+| `SDKTUI_VERSION` | последний релиз | версия, например `0.16.1` |
 | `SDKTUI_PREFIX` | `~/.local/share/sdktui` / `%LOCALAPPDATA%\sdktui` | каталог приложения |
 | `SDKTUI_BIN_DIR` | `~/.local/bin` (только Unix) | каталог для launcher’а `sdktui` |
-| `SDKTUI_REPO` | `sdktui/sdktui` | GitHub-репозиторий с релизами |
+| `SDKTUI_REPO` | `zhitloff/sdktui` | GitHub-репозиторий с релизами |
 | `SDKTUI_DOWNLOAD_BASE` | GitHub Releases | база с архивами и `.sha256` |
 | `SDKTUI_DIST` | — | локальный `.tar.gz`/`.zip` вместо скачивания |
 | `SDKTUI_SHA256` | — | ожидаемая сумма для `SDKTUI_DIST` |
@@ -106,8 +107,8 @@ irm https://github.com/sdktui/sdktui/releases/latest/download/install.ps1 | iex
 Пример с закреплённой версией:
 
 ```bash
-curl -fsSL https://github.com/sdktui/sdktui/releases/latest/download/install.sh \
-  | SDKTUI_VERSION=0.16.0 bash
+curl -fsSL https://github.com/zhitloff/sdktui/releases/latest/download/install.sh \
+  | SDKTUI_VERSION=0.16.1 bash
 ```
 
 Установка из локально собранного дистрибутива:
