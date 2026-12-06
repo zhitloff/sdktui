@@ -10,26 +10,14 @@ if (-not $Dist) {
         Select-Object -First 1 |
         ForEach-Object { $_.FullName }
 }
-if (-not $Dist -or -not (Test-Path $Dist)) {
-    throw 'distribution zip not found; run .\scripts\build.ps1 -Pdist verify'
+if (-not $Dist -or -not (Test-Path -LiteralPath $Dist)) {
+    throw 'distribution archive not found; run .\scripts\build.ps1 -Pdist verify'
 }
 
-$tmp = Join-Path $env:TEMP ("sdktui-install-" + [guid]::NewGuid())
-New-Item -ItemType Directory -Path $tmp | Out-Null
+$previous = $env:SDKTUI_DIST
 try {
-    Expand-Archive -LiteralPath $Dist -DestinationPath $tmp
-    $root = Get-ChildItem $tmp -Directory -Filter 'sdktui-*' | Select-Object -First 1
-    if (-not $root) { throw 'distribution root not found' }
-
-    $prefix = if ($env:SDKTUI_PREFIX) { $env:SDKTUI_PREFIX } else { Join-Path $env:LOCALAPPDATA 'sdktui' }
-    if (Test-Path $prefix) { Remove-Item -Recurse -Force $prefix }
-    New-Item -ItemType Directory -Path $prefix | Out-Null
-    Copy-Item -Path (Join-Path $root.FullName '*') -Destination $prefix -Recurse -Force
-
-    $bin = Join-Path $prefix 'bin'
-    Write-Output "installed $(& (Join-Path $bin 'sdktui.bat') --version)"
-    Write-Output "launcher: $bin\sdktui.bat"
-    Write-Output "add $bin to PATH to run 'sdktui' from any terminal"
+    $env:SDKTUI_DIST = (Resolve-Path -LiteralPath $Dist).Path
+    & (Join-Path $repo 'install.ps1')
 } finally {
-    Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
+    $env:SDKTUI_DIST = $previous
 }

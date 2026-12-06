@@ -25,6 +25,22 @@ jobs:
             ~/.m2/repository
             ~/.m2/wrapper
           key: ${{ runner.os }}-maven-${{ hashFiles('**/pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}
+      - name: Validate installers
+        shell: bash
+        run: bash -n install.sh
+      - name: Validate PowerShell installer
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $tokens = $null
+          $errors = $null
+          $path = (Resolve-Path './install.ps1').Path
+          [System.Management.Automation.Language.Parser]::ParseFile(
+            $path, [ref]$tokens, [ref]$errors) | Out-Null
+          if ($errors.Count -gt 0) {
+            $errors | ForEach-Object { Write-Error $_.Message }
+            exit 1
+          }
       - name: Run tests
         shell: bash
         run: ./mvnw -B test
@@ -62,6 +78,33 @@ jobs:
         run: |
           $dist = Get-ChildItem target -Filter 'sdktui-*-dist.zip' | Select-Object -First 1
           ./scripts/smoke-test-dist.ps1 -Dist $dist.FullName
+      - name: Installer smoke test (Unix)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          TMP="$(mktemp -d)"
+          trap 'rm -rf "$TMP"' EXIT
+          SDKTUI_DIST="$(ls target/sdktui-*-dist.tar.gz | head -n 1)" \
+            SDKTUI_PREFIX="$TMP/prefix" \
+            SDKTUI_BIN_DIR="$TMP/bin" \
+            bash install.sh
+          "$TMP/bin/sdktui" --version
+      - name: Installer smoke test (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $dist = Get-ChildItem target -Filter 'sdktui-*-dist.zip' | Select-Object -First 1
+          $tmp = Join-Path $env:TEMP ("sdktui-initest-" + [guid]::NewGuid())
+          $env:SDKTUI_DIST = $dist.FullName
+          $env:SDKTUI_PREFIX = Join-Path $tmp 'prefix'
+          try {
+            ./install.ps1
+            & (Join-Path $env:SDKTUI_PREFIX 'bin\sdktui.bat') --version
+          } finally {
+            Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue
+            Remove-Item Env:SDKTUI_DIST -ErrorAction SilentlyContinue
+            Remove-Item Env:SDKTUI_PREFIX -ErrorAction SilentlyContinue
+          }
       - uses: actions/upload-artifact@v4
         with:
           name: sdktui-${{ runner.os }}

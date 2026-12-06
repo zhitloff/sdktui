@@ -51,6 +51,10 @@ jobs:
             *) OS=unknown ;;
           esac
           ARCH=$(uname -m)
+          case "$ARCH" in
+            x86_64|amd64) ARCH=x86_64 ;;
+            arm64|aarch64) ARCH=arm64 ;;
+          esac
           cd target
           mv "sdktui-${VERSION}-dist.zip" "sdktui-${VERSION}-${OS}-${ARCH}.zip"
           mv "sdktui-${VERSION}-dist.tar.gz" "sdktui-${VERSION}-${OS}-${ARCH}.tar.gz"
@@ -78,11 +82,18 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+      - name: Set installer repository
+        shell: bash
+        run: sed -i "s|sdktui/sdktui|${{ github.repository }}|g" install.sh install.ps1
       - uses: actions/download-artifact@v4
         with:
           path: artifacts
           merge-multiple: true
       - uses: softprops/action-gh-release@v2
         with:
-          files: artifacts/*
+          files: |
+            artifacts/*
+            install.sh
+            install.ps1
           generate_release_notes: true
