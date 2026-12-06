@@ -12,6 +12,7 @@ import java.net.http.HttpClient;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.json.JsonMapper;
@@ -60,6 +61,7 @@ class GithubReleaseJdkCatalogTest {
     private HttpServer server;
     private volatile String lastPath;
     private volatile String lastQuery;
+    private final AtomicInteger requests = new AtomicInteger();
 
     @AfterEach
     void stopServer() {
@@ -95,6 +97,21 @@ class GithubReleaseJdkCatalogTest {
     }
 
     @Test
+    void invalidateForcesFreshReleaseLookup() throws Exception {
+        GithubReleaseJdkCatalog catalog = catalog();
+        SearchOptions options = new SearchOptions(
+                "sap_machine", "27", false, "aarch64", "macos", "tar.gz", null, false);
+
+        catalog.search(options);
+        catalog.search(options);
+        assertThat(requests).hasValue(1);
+
+        catalog.invalidate();
+        catalog.search(options);
+        assertThat(requests).hasValue(2);
+    }
+
+    @Test
     void filtersVersionAndVendor() throws Exception {
         GithubReleaseJdkCatalog catalog = catalog();
 
@@ -123,6 +140,7 @@ class GithubReleaseJdkCatalogTest {
         server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
         server.createContext("/repos/SAP/SapMachine/releases", exchange -> {
             try {
+                requests.incrementAndGet();
                 lastPath = exchange.getRequestURI().getPath();
                 lastQuery = exchange.getRequestURI().getRawQuery();
                 respond(exchange, RELEASES);

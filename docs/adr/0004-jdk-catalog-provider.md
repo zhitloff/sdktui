@@ -39,8 +39,20 @@ Package ids carry the vendor and enough lookup data:
 - `microsoft:<major>:<os>:<arch>:<archive>:<version>`
 - `github:<vendor>:<repo>:<tag-base64>:<asset-base64>`
 
+The vendor list itself is editable: `~/.sdktui/vendors.json` is generated on
+the first run and contains the type, API base URL or GitHub repository,
+aliases, feature majors and version-extraction rules for every vendor. The
+built-in defaults are used when the file is missing or invalid; a user edit is
+never overwritten. The `D` picker is built from this file, and the distribution
+cache is keyed by a fingerprint of it.
+
 `AutoJdkCatalog` routes a search by canonical distribution name and a detail
 lookup by id prefix. The `D` picker lists the union of the direct catalogs.
+
+A manual refresh (`r`, a typed search, or selecting a vendor in `D`) calls
+`JdkCatalog.invalidate()` before querying. This drops the 30-minute GitHub
+release cache, so a new upstream release appears immediately. The initial tab
+load keeps the cache to respect the anonymous GitHub rate limit.
 
 Corretto and Microsoft use permanent aliases. A HEAD request follows the
 redirect and exposes the versioned artifact name and `Content-Length`, so the

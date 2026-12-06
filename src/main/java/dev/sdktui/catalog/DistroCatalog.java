@@ -7,6 +7,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
@@ -16,8 +17,8 @@ import dev.sdktui.store.JsonFiles;
 import dev.sdktui.store.Paths;
 
 /**
- * Foojay distribution catalog cached for 24 hours. A stale cache is used when
- * the network is unavailable, matching the CLI's offline behaviour.
+ * Distribution catalog cached for 24 hours. The cache is keyed by a vendor
+ * configuration fingerprint, so editing {@code vendors.json} refreshes the list.
  */
 public final class DistroCatalog {
 
@@ -29,18 +30,35 @@ public final class DistroCatalog {
     private final JdkCatalog source;
     private final Clock clock;
     private final Duration ttl;
+    private final String fingerprint;
 
     public DistroCatalog(Paths paths, JsonFiles json, JdkCatalog source, Clock clock) {
-        this(paths, json, source, clock, DEFAULT_TTL);
+        this(paths, json, source, clock, DEFAULT_TTL, "");
     }
 
     public DistroCatalog(
             Paths paths, JsonFiles json, JdkCatalog source, Clock clock, Duration ttl) {
+        this(paths, json, source, clock, ttl, "");
+    }
+
+    public DistroCatalog(
+            Paths paths, JsonFiles json, JdkCatalog source, Clock clock, String fingerprint) {
+        this(paths, json, source, clock, DEFAULT_TTL, fingerprint);
+    }
+
+    public DistroCatalog(
+            Paths paths,
+            JsonFiles json,
+            JdkCatalog source,
+            Clock clock,
+            Duration ttl,
+            String fingerprint) {
         this.paths = paths;
         this.json = json;
         this.source = source;
         this.clock = clock;
         this.ttl = ttl;
+        this.fingerprint = fingerprint == null ? "" : fingerprint;
     }
 
     public List<Distribution> list() throws IOException {
@@ -50,19 +68,21 @@ public final class DistroCatalog {
     public List<Distribution> list(boolean refresh) throws IOException {
         Path cacheFile = paths.cache().resolve(CACHE_FILE);
         Optional<Catalog> cached = readCache(cacheFile);
+        boolean sameFingerprint = cached.isPresent()
+                && Objects.equals(cached.get().fingerprint(), fingerprint);
 
-        if (!refresh && cached.isPresent() && isFresh(cached.get())
+        if (!refresh && sameFingerprint && isFresh(cached.get())
                 && !cached.get().distributions().isEmpty()) {
             return cached.get().distributions();
         }
 
         try {
             List<Distribution> distributions = clean(source.distributions());
-            Catalog catalog = new Catalog(clock.instant(), distributions);
+            Catalog catalog = new Catalog(clock.instant(), distributions, fingerprint);
             writeCache(cacheFile, catalog);
             return distributions;
         } catch (IOException e) {
-            if (cached.isPresent() && !cached.get().distributions().isEmpty()) {
+            if (sameFingerprint && !cached.get().distributions().isEmpty()) {
                 return cached.get().distributions();
             }
             throw e;
@@ -126,10 +146,15 @@ public final class DistroCatalog {
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record Catalog(
             @JsonProperty("fetched_at") Instant fetchedAt,
-            @JsonProperty("distributions") List<Distribution> distributions) {
+            @JsonProperty("distributions") List<Distribution> distributions,
+            @JsonProperty("fingerprint") String fingerprint) {
 
         public Catalog {
             distributions = distributions == null ? List.of() : List.copyOf(distributions);
+        }
+
+        public Catalog(Instant fetchedAt, List<Distribution> distributions) {
+            this(fetchedAt, distributions, "");
         }
     }
 }

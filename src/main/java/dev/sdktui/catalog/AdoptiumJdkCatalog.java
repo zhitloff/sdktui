@@ -59,8 +59,12 @@ public final class AdoptiumJdkCatalog implements JdkCatalog {
     private final Map<String, JdkDetail> details = new ConcurrentHashMap<>();
 
     public AdoptiumJdkCatalog(HttpFetcher http, CatalogProperties properties) {
+        this(http, properties.adoptiumBaseUrl());
+    }
+
+    public AdoptiumJdkCatalog(HttpFetcher http, String baseUrl) {
         this.http = Objects.requireNonNull(http, "http");
-        this.baseUrl = Objects.requireNonNull(properties, "properties").adoptiumBaseUrl();
+        this.baseUrl = Objects.requireNonNull(baseUrl, "baseUrl").trim();
     }
 
     @Override

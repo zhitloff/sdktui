@@ -268,7 +268,7 @@ public final class Reducer {
                 AppState next = state.withJdk(jdk)
                         .withStatus("Searching " + label(query) + "...", false);
                 yield Transition.of(next, new Effect.SearchJdks(
-                        query, jdk.distro(), jdk.showEa(), jdk.showAll()));
+                        query, jdk.distro(), jdk.showEa(), jdk.showAll(), true));
             }
             case MAVEN, GRADLE -> {
                 ToolState tool = state.tool(state.tab())
@@ -549,7 +549,7 @@ public final class Reducer {
                 yield new Transition(next, List.of(
                         new Effect.LoadJdks(),
                         new Effect.SearchJdks(
-                                jdk.query(), jdk.distro(), jdk.showEa(), jdk.showAll())));
+                                jdk.query(), jdk.distro(), jdk.showEa(), jdk.showAll(), true)));
             }
             case MAVEN, GRADLE -> {
                 ToolState tool = state.tool(state.tab())
@@ -588,7 +588,7 @@ public final class Reducer {
                 .withLoadingRemote(true);
         return Transition.of(
                 state.withJdk(jdk).withStatus("Refreshing available JDKs...", false),
-                new Effect.SearchJdks(jdk.query(), jdk.distro(), jdk.showEa(), jdk.showAll()));
+                new Effect.SearchJdks(jdk.query(), jdk.distro(), jdk.showEa(), jdk.showAll(), true));
     }
 
     private static Transition toggleEa(AppState state) {
@@ -601,7 +601,7 @@ public final class Reducer {
         return Transition.of(
                 state.withJdk(jdk).withStatus(
                         jdk.showEa() ? "Including early-access builds" : "Showing GA builds only", false),
-                new Effect.SearchJdks(jdk.query(), jdk.distro(), jdk.showEa(), jdk.showAll()));
+                new Effect.SearchJdks(jdk.query(), jdk.distro(), jdk.showEa(), jdk.showAll(), true));
     }
 
     private static Transition toggleVerbose(AppState state) {
@@ -639,7 +639,7 @@ public final class Reducer {
                 .withOverlay(Overlay.NONE)
                 .withStatus("Searching " + distribution.name() + " builds...", false);
         return Transition.of(next, new Effect.SearchJdks(
-                jdk.query(), jdk.distro(), jdk.showEa(), jdk.showAll()));
+                jdk.query(), jdk.distro(), jdk.showEa(), jdk.showAll(), true));
     }
 
     private static Transition onJdksLoaded(AppState state, Event.JdksLoaded event) {
@@ -832,7 +832,7 @@ public final class Reducer {
             if (catalog) {
                 JdkState jdk = state.jdk();
                 effects.add(new Effect.SearchJdks(
-                        jdk.query(), jdk.distro(), jdk.showEa(), jdk.showAll()));
+                        jdk.query(), jdk.distro(), jdk.showEa(), jdk.showAll(), true));
             }
             return effects;
         }

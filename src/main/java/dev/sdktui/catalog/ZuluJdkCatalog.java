@@ -38,12 +38,16 @@ public final class ZuluJdkCatalog implements JdkCatalog {
     private final Map<String, JdkDetail> details = new ConcurrentHashMap<>();
 
     public ZuluJdkCatalog(HttpFetcher http, CatalogProperties properties) {
-        this(http, properties, "https://api.azul.com/metadata/v1");
+        this(http, "https://api.azul.com/metadata/v1");
+    }
+
+    public ZuluJdkCatalog(HttpFetcher http, String baseUrl) {
+        this.http = Objects.requireNonNull(http, "http");
+        this.baseUrl = normalize(Objects.requireNonNull(baseUrl, "baseUrl"));
     }
 
     public ZuluJdkCatalog(HttpFetcher http, CatalogProperties properties, String baseUrl) {
-        this.http = Objects.requireNonNull(http, "http");
-        this.baseUrl = normalize(Objects.requireNonNull(baseUrl, "baseUrl"));
+        this(http, baseUrl);
     }
 
     @Override

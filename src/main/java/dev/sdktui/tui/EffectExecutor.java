@@ -169,6 +169,9 @@ public final class EffectExecutor implements AutoCloseable {
     }
 
     private void searchJdks(Effect.SearchJdks search) throws Exception {
+        if (search.refresh()) {
+            jdkCatalog.invalidate();
+        }
         VersionSpec spec = VersionSpec.parse(search.query());
         String selected = spec.hasDistro() ? spec.distro() : search.distro();
         SearchOptions options = new SearchOptions(

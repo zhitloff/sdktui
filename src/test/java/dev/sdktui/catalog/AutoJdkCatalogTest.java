@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 class AutoJdkCatalogTest {
@@ -48,6 +49,20 @@ class AutoJdkCatalogTest {
         assertThat(catalog.detail("foojay-id").filename()).isEqualTo("foojay.foojay-id");
         assertThat(adoptium.details).containsExactly("adoptium:jdk-21.0.13.1+2:mac:aarch64:tar.gz");
         assertThat(foojay.details).containsExactly("foojay-id");
+    }
+
+    @Test
+    void missingDefaultVendorFallsBackToFirstConfigured() throws Exception {
+        RecordingCatalog zulu = new RecordingCatalog("zulu");
+        RecordingCatalog foojay = new RecordingCatalog("foojay");
+        AutoJdkCatalog catalog = new AutoJdkCatalog(
+                Map.of("zulu", zulu), Map.of("zulu:", zulu), foojay, "temurin", null);
+
+        catalog.search(new SearchOptions(
+                null, "", false, "aarch64", "macos", "tar.gz", null, false));
+
+        assertThat(zulu.searches).containsExactly("");
+        assertThat(foojay.searches).isEmpty();
     }
 
     @Test

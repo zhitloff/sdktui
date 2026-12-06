@@ -36,15 +36,23 @@ public final class CorrettoJdkCatalog implements JdkCatalog {
 
     private final HttpFetcher http;
     private final String baseUrl;
+    private final List<Integer> majors;
     private final Map<String, Resolved> resolved = new ConcurrentHashMap<>();
 
     public CorrettoJdkCatalog(HttpFetcher http) {
-        this(http, "https://corretto.aws");
+        this(http, "https://corretto.aws", FEATURE_MAJORS);
     }
 
     public CorrettoJdkCatalog(HttpFetcher http, String baseUrl) {
+        this(http, baseUrl, FEATURE_MAJORS);
+    }
+
+    public CorrettoJdkCatalog(HttpFetcher http, String baseUrl, List<Integer> majors) {
         this.http = Objects.requireNonNull(http, "http");
         this.baseUrl = normalize(baseUrl);
+        this.majors = majors == null || majors.isEmpty()
+                ? FEATURE_MAJORS
+                : List.copyOf(majors);
     }
 
     @Override
@@ -72,7 +80,7 @@ public final class CorrettoJdkCatalog implements JdkCatalog {
                     .orElse(List.of());
         } else {
             items = AliasCatalogSupport.resolveAll(
-                    FEATURE_MAJORS,
+                    majors,
                     Duration.ofSeconds(8),
                     major -> resolve(major, correttoOs, correttoArch, archive, false));
         }

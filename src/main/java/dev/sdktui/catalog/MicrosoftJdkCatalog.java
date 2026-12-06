@@ -32,15 +32,23 @@ public final class MicrosoftJdkCatalog implements JdkCatalog {
 
     private final HttpFetcher http;
     private final String baseUrl;
+    private final List<Integer> majors;
     private final Map<String, Resolved> resolved = new ConcurrentHashMap<>();
 
     public MicrosoftJdkCatalog(HttpFetcher http) {
-        this(http, "https://aka.ms");
+        this(http, "https://aka.ms", FEATURE_MAJORS);
     }
 
     public MicrosoftJdkCatalog(HttpFetcher http, String baseUrl) {
+        this(http, baseUrl, FEATURE_MAJORS);
+    }
+
+    public MicrosoftJdkCatalog(HttpFetcher http, String baseUrl, List<Integer> majors) {
         this.http = Objects.requireNonNull(http, "http");
         this.baseUrl = normalize(baseUrl);
+        this.majors = majors == null || majors.isEmpty()
+                ? FEATURE_MAJORS
+                : List.copyOf(majors);
     }
 
     @Override
@@ -68,7 +76,7 @@ public final class MicrosoftJdkCatalog implements JdkCatalog {
                     .orElse(List.of());
         } else {
             items = AliasCatalogSupport.resolveAll(
-                    FEATURE_MAJORS,
+                    majors,
                     Duration.ofSeconds(8),
                     major -> resolve(major, microsoftOs, microsoftArch, archive, false));
         }

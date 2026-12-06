@@ -65,6 +65,10 @@ public record Paths(Path home) {
         return home.resolve("config.json");
     }
 
+    public Path vendorsFile() {
+        return home.resolve("vendors.json");
+    }
+
     public Path globalFile() {
         return home.resolve("global.json");
     }

@@ -11,4 +11,8 @@ public interface JdkCatalog {
     JdkDetail detail(String id) throws IOException;
 
     List<Distribution> distributions() throws IOException;
+
+    /** Drops any short-lived catalog cache before a manual refresh. */
+    default void invalidate() {
+    }
 }

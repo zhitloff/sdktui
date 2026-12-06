@@ -175,6 +175,11 @@ public final class GithubReleaseJdkCatalog implements JdkCatalog {
                 vendor.aliases()));
     }
 
+    @Override
+    public void invalidate() {
+        cache.clear();
+    }
+
     private List<String> repos(int major) {
         if (major > 0) {
             return List.of(vendor.repoForMajor().apply(major));

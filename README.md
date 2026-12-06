@@ -168,6 +168,72 @@ export GITHUB_TOKEN=ghp_...
 export SDKTUI_GITHUB_TOKEN=ghp_...
 ```
 
+### Файл vendors.json
+
+При первом запуске создаётся `~/.sdktui/vendors.json` — список вендоров,
+источников и алиасов. Файл можно править вручную; после изменения
+перезапустите `sdktui`. Если JSON повреждён, приложение использует встроенные
+defaults и пишет предупреждение в лог, не перезаписывая ваш файл.
+
+Поля записи:
+
+| Поле | Назначение |
+| --- | --- |
+| `type` | `adoptium`, `zulu`, `corretto`, `microsoft`, `github` |
+| `distribution` | внутренний id вендора |
+| `display_name` | имя в списке `D` |
+| `owner` | владелец/вендор |
+| `aliases` | дополнительные имена для поиска |
+| `base_url` | API или alias-база для не-GitHub вендора |
+| `repo` | GitHub-репозиторий для одного репозитория |
+| `repo_pattern` | шаблон с `{major}` для per-major репозиториев |
+| `feature_majors` | majors для `repo_pattern`, Corretto и Microsoft |
+| `version_mode` | `tag`, `first`, `dragonwell` или `kona` |
+| `tag_prefix` | префикс тега, например `sapmachine-` |
+| `asset_version_regex` | regex версии по имени asset (GraalVM) |
+
+Пример:
+
+```json
+{
+  "github_api_base_url": "https://api.github.com",
+  "default_distribution": "temurin",
+  "vendors": [
+    {
+      "type": "github",
+      "distribution": "sap_machine",
+      "display_name": "SAP Machine",
+      "owner": "SAP",
+      "aliases": ["sap_machine", "sapmachine", "sap"],
+      "repo": "SAP/SapMachine",
+      "feature_majors": [],
+      "version_mode": "tag",
+      "tag_prefix": "sapmachine-"
+    },
+    {
+      "type": "github",
+      "distribution": "semeru",
+      "display_name": "IBM Semeru",
+      "owner": "ibmruntimes",
+      "aliases": ["semeru", "ibm"],
+      "repo_pattern": "ibmruntimes/semeru{major}-binaries",
+      "feature_majors": [8, 11, 17, 21, 25],
+      "version_mode": "tag",
+      "tag_prefix": "jdk-"
+    }
+  ]
+}
+```
+
+### Новые версии
+
+- Temurin, Zulu, Corretto и Microsoft запрашиваются у вендора при каждом
+  поиске; чтобы увидеть новый релиз, нажмите `r` или выберите вендора заново.
+- GitHub-релизы кешируются на 30 минут для защиты от лимита API, но `r`,
+  выбор вендора через `D` и повторный поиск очищают этот кеш.
+- После установки, смены default или удаления версии список тоже обновляется.
+- Правка `vendors.json` применяется после перезапуска приложения.
+
 Адреса каталогов можно переопределить в `application.yml`:
 
 ```yaml
@@ -193,6 +259,7 @@ sdktui:
 ├── current-maven
 ├── current-gradle
 ├── config.json
+├── vendors.json
 ├── global.json
 └── toolenv.json
 ```

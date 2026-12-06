@@ -24,7 +24,12 @@ public sealed interface Effect permits
     record LoadJdks() implements Effect {
     }
 
-    record SearchJdks(String query, String distro, boolean ea, boolean all) implements Effect {
+    record SearchJdks(String query, String distro, boolean ea, boolean all, boolean refresh)
+            implements Effect {
+
+        SearchJdks(String query, String distro, boolean ea, boolean all) {
+            this(query, distro, ea, all, false);
+        }
     }
 
     record LoadTools(Tab tab) implements Effect {
