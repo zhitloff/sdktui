@@ -14,7 +14,9 @@ sdktui:
     connect-timeout: 15s
     request-timeout: 60s
   catalog:
+    jdk-provider: ${SDKTUI_JDK_PROVIDER:auto}
     foojay-base-url: https://api.foojay.io
+    adoptium-base-url: https://api.adoptium.net
     maven-base-url: https://repo.maven.apache.org/maven2
     gradle-base-url: https://services.gradle.org
 

@@ -10,7 +10,8 @@ TUI-менеджер версий **JDK, Apache Maven и Gradle**. Единст�
 ## Возможности
 
 - вкладки **JDKs / Maven / Gradle / Doctor**;
-- поиск и установка JDK через Foojay Disco v3;
+- поиск и установка JDK через **Adoptium API** (Temurin) без прокси;
+- при необходимости — полный каталог **Foojay Disco v3** для остальных вендоров;
 - установка Maven и Gradle из официальных каталогов;
 - проверка SHA-256/SHA-512, безопасная распаковка zip/tar.gz;
 - версия по умолчанию: `current`, `current-maven`, `current-gradle`;
@@ -124,6 +125,31 @@ TUI не может изменить окружение родительског
 `GRADLE_HOME` и добавляют их `bin` в `PATH`. Для `cmd.exe` используйте
 `%USERPROFILE%\.sdktui\shell\env.cmd` и `call activate.cmd` вручную.
 
+## Каталоги JDK
+
+Провайдер выбирается переменной `SDKTUI_JDK_PROVIDER` или настройкой
+`sdktui.catalog.jdk-provider`:
+
+| Значение | Поведение |
+| --- | --- |
+| `auto` (по умолчанию) | Temurin через `api.adoptium.net`; остальные вендоры — через Foojay |
+| `adoptium` | только Temurin через Adoptium API |
+| `foojay` | полный каталог Foojay Disco v3 (Zulu, Corretto, Liberica и др.) |
+
+В режиме `auto` вкладка JDK сразу загружает Temurin с Adoptium API, поэтому
+работает и без доступа к Foojay. Если нужен другой вендор, его можно указать
+в поиске: `/` → `corretto-21` или `zulu-21`; такой запрос уйдёт в Foojay.
+
+Адреса каталогов можно переопределить в `application.yml`:
+
+```yaml
+sdktui:
+  catalog:
+    jdk-provider: auto
+    adoptium-base-url: https://api.adoptium.net
+    foojay-base-url: https://api.foojay.io
+```
+
 ## Каталог данных
 
 ```text
@@ -148,6 +174,7 @@ TUI не может изменить окружение родительског
 | Переменная | Назначение |
 | --- | --- |
 | `SDKTUI_HOME` | переопределить каталог данных |
+| `SDKTUI_JDK_PROVIDER` | каталог JDK: `auto`, `adoptium` или `foojay` |
 | `SDKTUI_SHELL` | выбранный shell (`sh`, `powershell`, `cmd`) |
 | `SDKTUI_JAVA_HOME` | JDK, активный в текущем шелле |
 
@@ -168,6 +195,9 @@ Launcher всегда использует `runtime/bin/java` и не завис
 ## Ограничения
 
 - CLI-подкоманд нет; только TUI и глобальные флаги.
+- В режиме `auto` другие вендоры (кроме Temurin) запрашиваются у Foojay;
+  если Foojay доступен только через прокси, используйте `SDKTUI_JDK_PROVIDER=adoptium`
+  или настройте прокси для JVM.
 - Doctor показывает диагностику; установка shell-интеграции пока выполняется
   добавлением строки в профиль (автоматическое действие — в следующем релизе).
 - Для `cmd.exe` wrapper не создаётся; используйте `call activate.cmd`.

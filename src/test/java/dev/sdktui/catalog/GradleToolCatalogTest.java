@@ -105,7 +105,7 @@ class GradleToolCatalogTest {
                 Duration.ofMillis(5));
         return new GradleToolCatalog(
                 http,
-                new CatalogProperties("http://unused", "http://unused", serverUrl()),
+                new CatalogProperties("http://unused", "http://unused", serverUrl(), null, null),
                 Clock.fixed(Instant.parse("2026-01-01T00:00:00Z"), ZoneOffset.UTC),
                 Duration.ofMinutes(10));
     }

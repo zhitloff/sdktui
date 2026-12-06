@@ -9,7 +9,14 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 import dev.sdktui.archive.ArchiveExtractor;
+import dev.sdktui.catalog.AdoptiumJdkCatalog;
+import dev.sdktui.catalog.AutoJdkCatalog;
 import dev.sdktui.catalog.DistroCatalog;
+import dev.sdktui.catalog.FoojayJdkCatalog;
+import dev.sdktui.catalog.GradleToolCatalog;
+import dev.sdktui.catalog.JdkCatalog;
+import dev.sdktui.catalog.MavenToolCatalog;
+import dev.sdktui.catalog.ToolCatalogRegistry;
 import dev.sdktui.doctor.DoctorService;
 import dev.sdktui.domain.Platform;
 import dev.sdktui.env.EnvStore;
@@ -24,11 +31,6 @@ import dev.sdktui.env.SystemProcessRunner;
 import dev.sdktui.env.ToolEnv;
 import dev.sdktui.env.UnixLinkManager;
 import dev.sdktui.env.WindowsLinkManager;
-import dev.sdktui.catalog.FoojayJdkCatalog;
-import dev.sdktui.catalog.GradleToolCatalog;
-import dev.sdktui.catalog.JdkCatalog;
-import dev.sdktui.catalog.MavenToolCatalog;
-import dev.sdktui.catalog.ToolCatalogRegistry;
 import dev.sdktui.fetch.Downloader;
 import dev.sdktui.fetch.HttpFetcher;
 import dev.sdktui.install.ChecksumResolver;
@@ -81,6 +83,7 @@ public class AppConfig {
     @Bean
     public HttpClient httpClient(SdktuiProperties properties) {
         return HttpClient.newBuilder()
+                .version(HttpClient.Version.HTTP_1_1)
                 .connectTimeout(properties.http().connectTimeout())
                 .followRedirects(HttpClient.Redirect.NORMAL)
                 .build();
@@ -117,8 +120,26 @@ public class AppConfig {
     }
 
     @Bean
-    public JdkCatalog jdkCatalog(HttpFetcher http, CatalogProperties properties) {
-        return new FoojayJdkCatalog(http, properties);
+    public JdkCatalog jdkCatalog(
+            HttpFetcher http,
+            HttpClient httpClient,
+            JsonMapper mapper,
+            SdktuiProperties properties,
+            CatalogProperties catalogProperties) {
+        HttpFetcher adoptiumHttp = new HttpFetcher(
+                httpClient,
+                mapper,
+                properties.userAgent(),
+                Duration.ofSeconds(3),
+                3,
+                Duration.ofMillis(300));
+        AdoptiumJdkCatalog adoptium = new AdoptiumJdkCatalog(adoptiumHttp, catalogProperties);
+        return switch (catalogProperties.jdkProvider()) {
+            case CatalogProperties.PROVIDER_FOOJAY -> new FoojayJdkCatalog(http, catalogProperties);
+            case CatalogProperties.PROVIDER_ADOPTIUM -> adoptium;
+            default -> new AutoJdkCatalog(
+                    adoptium, new FoojayJdkCatalog(http, catalogProperties));
+        };
     }
 
     @Bean

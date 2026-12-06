@@ -1,7 +1,6 @@
 package dev.sdktui.fetch;
 
 import java.io.IOException;
-import java.io.InputStream;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -62,29 +61,27 @@ public final class HttpFetcher {
                         .header("Accept", acceptHeader)
                         .build();
 
-                HttpResponse<InputStream> response;
+                HttpResponse<byte[]> response;
                 try {
-                    response = client.send(request, HttpResponse.BodyHandlers.ofInputStream());
+                    response = client.send(request, HttpResponse.BodyHandlers.ofByteArray());
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
                     throw new FetchException("request interrupted", e, false);
                 }
 
                 int status = response.statusCode();
+                byte[] body = response.body() == null ? new byte[0] : response.body();
                 if (status != 200) {
-                    String body = readLimited(response.body(), 1024);
+                    String detail = new String(body, 0, Math.min(body.length, 1024), StandardCharsets.UTF_8)
+                            .trim();
                     boolean retryable = status == 429 || status >= 500;
-                    String detail = body.isBlank() ? "" : ": " + body;
-                    throw new FetchException("HTTP " + status + detail, retryable);
+                    throw new FetchException(
+                            "HTTP " + status + (detail.isBlank() ? "" : ": " + detail), retryable);
                 }
-
-                try (InputStream in = response.body()) {
-                    byte[] data = in.readNBytes(maxBytes + 1);
-                    if (data.length > maxBytes) {
-                        throw new FetchException("response exceeds " + maxBytes + " bytes", false);
-                    }
-                    return data;
+                if (body.length > maxBytes) {
+                    throw new FetchException("response exceeds " + maxBytes + " bytes", false);
                 }
+                return body;
             } catch (FetchException e) {
                 last = e;
                 if (!e.retryable()) {
@@ -120,15 +117,6 @@ public final class HttpFetcher {
             return mapper.readValue(data, type);
         } catch (RuntimeException e) {
             throw new FetchException("cannot decode JSON from " + uri, e, false);
-        }
-    }
-
-    private static String readLimited(InputStream in, int limit) {
-        try (in) {
-            byte[] data = in.readNBytes(limit);
-            return new String(data, StandardCharsets.UTF_8).trim();
-        } catch (IOException e) {
-            return "";
         }
     }
 

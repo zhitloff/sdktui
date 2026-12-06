@@ -200,7 +200,7 @@ class FoojayJdkCatalogTest {
                 Duration.ofMillis(5));
         return new FoojayJdkCatalog(
                 http,
-                new CatalogProperties(baseUrl, "http://unused", "http://unused"));
+                new CatalogProperties(baseUrl, "http://unused", "http://unused", null, null));
     }
 
     private static void respond(HttpExchange exchange, String body) throws IOException {

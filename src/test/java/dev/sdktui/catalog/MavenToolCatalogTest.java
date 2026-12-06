@@ -117,7 +117,7 @@ class MavenToolCatalogTest {
                 Duration.ofMillis(5));
         return new MavenToolCatalog(
                 http,
-                new CatalogProperties("http://unused", serverUrl(), "http://unused"),
+                new CatalogProperties("http://unused", serverUrl(), "http://unused", null, null),
                 Clock.fixed(Instant.parse("2026-01-01T00:00:00Z"), ZoneOffset.UTC),
                 Duration.ofMinutes(10));
     }
