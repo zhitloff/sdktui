@@ -24,6 +24,59 @@ TUI-менеджер версий **JDK, Apache Maven и Gradle**. Единст�
   загрузки; ASCII-режим для узких терминалов;
 - данные только в `~/.sdktui` (или `SDKTUI_HOME`).
 
+## Установка
+
+Одной командой (macOS/Linux):
+
+```bash
+curl -fsSL https://github.com/zhitloff/sdktui/releases/latest/download/install.sh | bash
+```
+
+Windows PowerShell:
+
+```powershell
+irm https://github.com/zhitloff/sdktui/releases/latest/download/install.ps1 | iex
+```
+
+Если проект опубликован в другом репозитории (форк), замените
+`zhitloff/sdktui` в URL и/или задайте `SDKTUI_REPO=<owner>/<repo>`.
+Установщик определяет OS и архитектуру, скачивает нужный архив из GitHub
+Releases, проверяет SHA-256 и устанавливает приложение. Пока релизов нет, тот
+же скрипт можно взять из ветки `master`:
+`https://raw.githubusercontent.com/<owner>/sdktui/master/install.sh`.
+
+Параметры установщика:
+
+| Переменная | По умолчанию | Назначение |
+| --- | --- | --- |
+| `SDKTUI_VERSION` | последний релиз | версия, например `0.16.2` |
+| `SDKTUI_PREFIX` | `~/.local/share/sdktui` / `%LOCALAPPDATA%\sdktui` | каталог приложения |
+| `SDKTUI_BIN_DIR` | `~/.local/bin` (только Unix) | каталог для launcher’а `sdktui` |
+| `SDKTUI_REPO` | `zhitloff/sdktui` | GitHub-репозиторий с релизами |
+| `SDKTUI_DOWNLOAD_BASE` | GitHub Releases | база с архивами и `.sha256` |
+| `SDKTUI_DIST` | — | локальный `.tar.gz`/`.zip` вместо скачивания |
+| `SDKTUI_SHA256` | — | ожидаемая сумма для `SDKTUI_DIST` |
+
+Пример с закреплённой версией:
+
+```bash
+curl -fsSL https://github.com/zhitloff/sdktui/releases/latest/download/install.sh \
+  | SDKTUI_VERSION=0.16.2 bash
+```
+
+Установка из локально собранного дистрибутива:
+
+```bash
+./scripts/install.sh                    # из target/, в ~/.local/share/sdktui
+SDKTUI_DIST=target/sdktui-<version>-dist.tar.gz bash install.sh
+```
+
+Windows:
+
+```powershell
+.\scripts\install.ps1
+```
+
 ## Требования для сборки
 
 - **JDK 27** (Temurin 27 или другой JDK 27).
@@ -70,59 +123,6 @@ unzip target/sdktui-<version>-dist.zip -d /tmp/sdktui
 
 Глобальные флаги: `--version`, `--help`, `--ascii`, `--home <dir>`.
 Флаг `--ascii` включает ASCII-рамки для узких терминалов.
-
-## Установка
-
-Одной командой (macOS/Linux):
-
-```bash
-curl -fsSL https://github.com/zhitloff/sdktui/releases/latest/download/install.sh | bash
-```
-
-Windows PowerShell:
-
-```powershell
-irm https://github.com/zhitloff/sdktui/releases/latest/download/install.ps1 | iex
-```
-
-Если проект опубликован в другом репозитории (форк), замените
-`zhitloff/sdktui` в URL и/или задайте `SDKTUI_REPO=<owner>/<repo>`.
-Установщик определяет OS и архитектуру, скачивает нужный архив из GitHub
-Releases, проверяет SHA-256 и устанавливает приложение. Пока релизов нет, тот
-же скрипт можно взять из ветки `master`:
-`https://raw.githubusercontent.com/<owner>/sdktui/master/install.sh`.
-
-Параметры установщика:
-
-| Переменная | По умолчанию | Назначение |
-| --- | --- | --- |
-| `SDKTUI_VERSION` | последний релиз | версия, например `0.16.1` |
-| `SDKTUI_PREFIX` | `~/.local/share/sdktui` / `%LOCALAPPDATA%\sdktui` | каталог приложения |
-| `SDKTUI_BIN_DIR` | `~/.local/bin` (только Unix) | каталог для launcher’а `sdktui` |
-| `SDKTUI_REPO` | `zhitloff/sdktui` | GitHub-репозиторий с релизами |
-| `SDKTUI_DOWNLOAD_BASE` | GitHub Releases | база с архивами и `.sha256` |
-| `SDKTUI_DIST` | — | локальный `.tar.gz`/`.zip` вместо скачивания |
-| `SDKTUI_SHA256` | — | ожидаемая сумма для `SDKTUI_DIST` |
-
-Пример с закреплённой версией:
-
-```bash
-curl -fsSL https://github.com/zhitloff/sdktui/releases/latest/download/install.sh \
-  | SDKTUI_VERSION=0.16.1 bash
-```
-
-Установка из локально собранного дистрибутива:
-
-```bash
-./scripts/install.sh                    # из target/, в ~/.local/share/sdktui
-SDKTUI_DIST=target/sdktui-<version>-dist.tar.gz bash install.sh
-```
-
-Windows:
-
-```powershell
-.\scripts\install.ps1
-```
 
 ## Горячие клавиши
 
