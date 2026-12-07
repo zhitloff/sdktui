@@ -85,13 +85,14 @@ class DoctorServiceTest {
     @Test
     void warnsWhenExternalJavaIsOnPath() throws Exception {
         Path bin = Files.createDirectories(tmp.resolve("external/bin"));
-        Files.writeString(bin.resolve("java"), "x");
+        Path java = bin.resolve(Platform.current().javaExecutable());
+        Files.writeString(java, "x");
 
         DoctorReport report = service(Map.of(
                 "SDKTUI_SHELL", "sh",
                 "PATH", bin.toString())).report();
 
-        assertThat(report.externalJava()).isEqualTo(bin.resolve("java").toString());
+        assertThat(report.externalJava()).isEqualTo(java.toString());
         assertThat(report.warnings()).anyMatch(w -> w.contains("external java"));
     }
 

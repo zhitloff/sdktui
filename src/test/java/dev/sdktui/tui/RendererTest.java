@@ -86,7 +86,7 @@ class RendererTest {
                 .contains("Diagnostics")
                 .contains("Data home")
                 .contains("Vendors config")
-                .contains("/home/vendors.json")
+                .contains(Path.of("/home").resolve("vendors.json").toString())
                 .contains("warning one");
     }
 

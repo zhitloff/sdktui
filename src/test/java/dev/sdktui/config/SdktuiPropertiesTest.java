@@ -21,13 +21,14 @@ class SdktuiPropertiesTest {
 
     @Test
     void keepsExplicitValues() {
+        Path home = Path.of("/tmp/data");
         SdktuiProperties properties = new SdktuiProperties(
-                Path.of("/tmp/data"),
+                home,
                 true,
                 "sdktui/test",
                 new SdktuiProperties.Http(Duration.ofSeconds(1), Duration.ofSeconds(2)));
 
-        assertThat(properties.home()).isEqualTo(Path.of("/tmp/data"));
+        assertThat(properties.home()).isEqualTo(home.toAbsolutePath().normalize());
         assertThat(properties.ascii()).isTrue();
         assertThat(properties.userAgent()).isEqualTo("sdktui/test");
         assertThat(properties.http().connectTimeout()).isEqualTo(Duration.ofSeconds(1));

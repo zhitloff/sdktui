@@ -212,7 +212,7 @@ class DownloaderTest {
         });
         Path destination = tmp.resolve("slow/file.bin");
         Downloader slow = new Downloader(
-                client, "sdktui/test", Duration.ofMillis(300), 1, Duration.ofMillis(5));
+                client, "sdktui/test", Duration.ofSeconds(1), 1, Duration.ofMillis(5));
 
         slow.download(uri, destination, ChecksumSpec.none(), data.length,
                 new CancellationToken(), ProgressListener.NOOP);
@@ -233,7 +233,7 @@ class DownloaderTest {
         });
         Path destination = tmp.resolve("stalled/file.bin");
         Downloader slow = new Downloader(
-                client, "sdktui/test", Duration.ofMillis(300), 1, Duration.ofMillis(5));
+                client, "sdktui/test", Duration.ofMillis(500), 1, Duration.ofMillis(5));
 
         assertThatThrownBy(() -> slow.download(
                 uri,

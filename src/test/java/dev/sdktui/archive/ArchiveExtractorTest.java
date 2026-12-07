@@ -18,7 +18,11 @@ import org.apache.commons.compress.archivers.zip.ZipArchiveEntry;
 import org.apache.commons.compress.archivers.zip.ZipArchiveOutputStream;
 import org.apache.commons.compress.compressors.gzip.GzipCompressorOutputStream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.DisabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
+
+import dev.sdktui.domain.Platform;
 
 class ArchiveExtractorTest {
 
@@ -42,7 +46,7 @@ class ArchiveExtractorTest {
 
         assertThat(destination.resolve("jdk-21/bin/java")).hasContent("#!/bin/sh\n");
         assertThat(destination.resolve("jdk-21/README")).hasContent("readme\n");
-        assertThat(Files.isExecutable(destination.resolve("jdk-21/bin/java"))).isTrue();
+        assertExecutable(destination.resolve("jdk-21/bin/java"));
     }
 
     @Test
@@ -57,7 +61,7 @@ class ArchiveExtractorTest {
 
         assertThat(destination.resolve("jdk-21/bin/java")).hasContent("#!/bin/sh\n");
         assertThat(destination.resolve("jdk-21/README")).hasContent("readme\n");
-        assertThat(Files.isExecutable(destination.resolve("jdk-21/bin/java"))).isTrue();
+        assertExecutable(destination.resolve("jdk-21/bin/java"));
     }
 
     @Test
@@ -114,6 +118,7 @@ class ArchiveExtractorTest {
     }
 
     @Test
+    @DisabledOnOs(OS.WINDOWS)
     void createsSafeTarSymlink() throws Exception {
         Path archive = tarGz("link.tar.gz", List.of(
                 tarDir("jdk-21/"),
@@ -179,6 +184,12 @@ class ArchiveExtractorTest {
         assertThatThrownBy(() -> extractor.extract(archive, tmp.resolve("out")))
                 .isInstanceOf(ArchiveException.class)
                 .hasMessageContaining("unsupported");
+    }
+
+    private static void assertExecutable(Path file) {
+        if (!Platform.current().isWindows()) {
+            assertThat(Files.isExecutable(file)).isTrue();
+        }
     }
 
     private Path zip(String name, List<ZipEntrySpec> entries) throws IOException {

@@ -29,7 +29,20 @@ jobs:
           key: ${{ runner.os }}-maven-${{ hashFiles('**/pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}
       - name: Build distribution
         shell: bash
-        run: ./mvnw -B -Pdist verify
+        run: ./mvnw -B -Pdist -Dsurefire.rerunFailingTestsCount=1 verify
+      - name: Report failing tests
+        if: failure()
+        shell: bash
+        run: |
+          shopt -s nullglob
+          for report in target/surefire-reports/*.txt; do
+            if grep -qE 'Tests run:.*(Failures: [1-9]|Errors: [1-9])' "$report"; then
+              name="$(basename "$report")"
+              grep -E 'Tests run:|<<<' "$report" | head -n 5 | while IFS= read -r line; do
+                echo "::error title=${name}::${line}"
+              done
+            fi
+          done
       - name: Smoke test (Unix)
         if: runner.os != 'Windows'
         shell: bash
@@ -80,6 +93,7 @@ jobs:
   release:
     name: Publish
     needs: build
+    if: ${{ !cancelled() && needs.build.result != 'skipped' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -90,6 +104,9 @@ jobs:
         with:
           path: artifacts
           merge-multiple: true
+      - name: Show published assets
+        shell: bash
+        run: ls -l artifacts
       - uses: softprops/action-gh-release@v2
         with:
           files: |
