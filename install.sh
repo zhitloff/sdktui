@@ -164,10 +164,49 @@ ln -sfn "$PREFIX/bin/sdktui" "$BIN_DIR/sdktui"
 
 log "installed $("$BIN_DIR/sdktui" --version)"
 log "launcher: $BIN_DIR/sdktui"
+
 case ":$PATH:" in
     *":$BIN_DIR:"*) ;;
     *)
-        log "add $BIN_DIR to PATH, for example:"
-        log "  export PATH=\"$BIN_DIR:\$PATH\""
+        if [ "$BIN_DIR" = "$HOME/.local/bin" ]; then
+            bin_expr='$HOME/.local/bin'
+        else
+            bin_expr="$BIN_DIR"
+        fi
+
+        shell_name="$(basename "${SHELL:-sh}")"
+        profile_path=""
+        profile_label="~/.profile"
+        reload="."
+        case "$shell_name" in
+            zsh)
+                profile_path="$HOME/.zshrc"
+                profile_label="~/.zshrc"
+                reload="source"
+                ;;
+            bash)
+                if [ "$(uname -s)" = "Darwin" ]; then
+                    profile_path="$HOME/.bash_profile"
+                    profile_label="~/.bash_profile"
+                else
+                    profile_path="$HOME/.bashrc"
+                    profile_label="~/.bashrc"
+                fi
+                reload="source"
+                ;;
+        esac
+
+        if [ "$shell_name" = "fish" ]; then
+            log "add $BIN_DIR to PATH permanently, then restart the terminal:"
+            log "  fish_add_path $BIN_DIR"
+        elif [ -n "$profile_path" ] && [ -f "$profile_path" ] &&
+                { grep -qF "$bin_expr" "$profile_path" || grep -qF "$BIN_DIR" "$profile_path"; }; then
+            log "$BIN_DIR is already configured in $profile_label"
+            log "  restart the terminal or run: $reload $profile_label"
+        else
+            log "add $BIN_DIR to PATH permanently, then restart the terminal:"
+            log "  echo 'export PATH=\"$bin_expr:\$PATH\"' >> $profile_label"
+            log "  $reload $profile_label"
+        fi
         ;;
 esac
