@@ -79,6 +79,56 @@ Windows:
 .\scripts\install.ps1
 ```
 
+### PATH для команды `sdktui`
+
+Установщик кладёт launcher в `~/.local/bin` (Unix) или
+`%LOCALAPPDATA%\sdktui\bin` (Windows) и не меняет `PATH`. Чтобы команда
+`sdktui` работала в новых терминалах, добавьте этот каталог в профиль один раз.
+
+**macOS / Linux.** Для `zsh` (по умолчанию на macOS):
+
+```bash
+echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc
+source ~/.zshrc
+```
+
+Для `bash` используйте `~/.bash_profile` (и `~/.bashrc`, если оболочка
+запускается как интерактивная non-login):
+
+```bash
+echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bash_profile
+source ~/.bash_profile
+```
+
+Для `fish`:
+
+```fish
+fish_add_path ~/.local/bin
+```
+
+**Windows (PowerShell).** Добавьте каталог launcher’а в пользовательский `PATH`
+и обновите текущую сессию:
+
+```powershell
+$bin = Join-Path $env:LOCALAPPDATA 'sdktui\bin'
+$current = [Environment]::GetEnvironmentVariable('Path', 'User')
+if (($current -split ';') -notcontains $bin) {
+    [Environment]::SetEnvironmentVariable('Path', "$current;$bin", 'User')
+}
+$env:Path += ";$bin"
+```
+
+После этого откройте новый терминал и проверьте:
+
+```bash
+sdktui --version
+```
+
+Можно не менять `PATH`, а запускать launcher напрямую:
+`%LOCALAPPDATA%\sdktui\bin\sdktui.bat` (Windows) или
+`~/.local/bin/sdktui` (macOS/Linux). На Unix каталог для launcher’а можно
+задать сразу при установке через `SDKTUI_BIN_DIR`.
+
 ## Требования для сборки
 
 - **JDK 27** (Temurin 27 или другой JDK 27).
