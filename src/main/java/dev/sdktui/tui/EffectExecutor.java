@@ -31,7 +31,6 @@ import dev.sdktui.env.ShellIntegration;
 import dev.sdktui.env.ToolEnv;
 import dev.sdktui.fetch.CancellationToken;
 import dev.sdktui.install.InstallException;
-import dev.sdktui.install.InstallRequest;
 import dev.sdktui.install.JdkInstaller;
 import dev.sdktui.install.JdkPlan;
 import dev.sdktui.install.ToolInstaller;
@@ -146,7 +145,7 @@ public final class EffectExecutor implements AutoCloseable {
             case Effect.LoadToolCatalog load -> loadToolCatalog(load.tab());
             case Effect.LoadDoctor ignored -> loadDoctor();
             case Effect.LoadDistros load -> loadDistros(load.refresh());
-            case Effect.InstallJdk install -> installJdk(install.pkg(), install.ea());
+            case Effect.InstallJdk install -> installJdk(install.pkg());
             case Effect.InstallTool install -> installTool(install.tab(), install.version());
             case Effect.SetJdkDefault set -> setJdkDefault(set.id());
             case Effect.SetToolDefault set -> setToolDefault(set.tab(), set.version());
@@ -211,7 +210,7 @@ public final class EffectExecutor implements AutoCloseable {
         post(new Event.DistrosFinished(distroCatalog.list(refresh), null));
     }
 
-    private void installJdk(JdkPackage pkg, boolean ea) throws Exception {
+    private void installJdk(JdkPackage pkg) throws Exception {
         if (pkg == null) {
             throw new InstallException("no JDK package selected");
         }
@@ -220,8 +219,7 @@ public final class EffectExecutor implements AutoCloseable {
             CancellationToken token = new CancellationToken();
             activeCancel.set(token);
             try {
-                JdkPlan plan = jdkInstaller.plan(new InstallRequest(
-                        pkg.distribution(), pkg.javaVersion(), ea, platform.arch()));
+                JdkPlan plan = jdkInstaller.plan(pkg);
                 InstalledJdk installed = jdkInstaller.execute(plan, false, token, progressListener());
                 post(new Event.InstallFinished(Tab.JDK, installed.id(), null));
             } catch (CancellationException e) {

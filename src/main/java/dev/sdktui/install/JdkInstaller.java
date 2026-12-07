@@ -82,25 +82,37 @@ public final class JdkInstaller {
         JdkPackage best = packages.stream()
                 .max(Comparator.comparing(item -> JavaVersion.parse(item.javaVersion())))
                 .orElseThrow();
-        JdkDetail detail = catalog.detail(best.id());
+        return plan(best);
+    }
 
-        String filename = firstNonBlank(detail.filename(), best.filename());
+    /**
+     * Plans the install of an already selected package. Unlike
+     * {@link #plan(InstallRequest)} this does not search the catalog again, so
+     * installing does not depend on a second network round-trip.
+     */
+    public JdkPlan plan(JdkPackage selected) throws IOException {
+        if (selected == null) {
+            throw new InstallException("no JDK package selected");
+        }
+        JdkDetail detail = catalog.detail(selected.id());
+
+        String filename = firstNonBlank(detail.filename(), selected.filename());
         String archiveName = InstallSupport.baseName(filename, null);
         if (archiveName == null) {
             throw new InstallException("vendor returned an invalid archive name");
         }
 
-        String id = makeId(best.distribution(), best.javaVersion());
+        String id = makeId(selected.distribution(), selected.javaVersion());
         Path destination = paths.jdks().resolve(id);
         Path archive = paths.downloads().resolve(archiveName);
         return new JdkPlan(
-                best,
+                selected,
                 detail,
                 id,
                 destination,
                 archive,
                 archiveName,
-                best.sizeOrZero(),
+                selected.sizeOrZero(),
                 Files.isRegularFile(archive),
                 JdkHomeFinder.isJdkHome(destination));
     }

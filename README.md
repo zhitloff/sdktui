@@ -51,7 +51,7 @@ Releases, проверяет SHA-256 и устанавливает прилож�
 
 | Переменная | По умолчанию | Назначение |
 | --- | --- | --- |
-| `SDKTUI_VERSION` | последний релиз | версия, например `0.16.3` |
+| `SDKTUI_VERSION` | последний релиз | версия, например `0.16.4` |
 | `SDKTUI_PREFIX` | `~/.local/share/sdktui` / `%LOCALAPPDATA%\sdktui` | каталог приложения |
 | `SDKTUI_BIN_DIR` | `~/.local/bin` (только Unix) | каталог для launcher’а `sdktui` |
 | `SDKTUI_REPO` | `zhitloff/sdktui` | GitHub-репозиторий с релизами |
@@ -63,7 +63,7 @@ Releases, проверяет SHA-256 и устанавливает прилож�
 
 ```bash
 curl -fsSL https://github.com/zhitloff/sdktui/releases/latest/download/install.sh \
-  | SDKTUI_VERSION=0.16.3 bash
+  | SDKTUI_VERSION=0.16.4 bash
 ```
 
 Установка из локально собранного дистрибутива:

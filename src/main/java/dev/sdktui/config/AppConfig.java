@@ -148,7 +148,7 @@ public class AppConfig {
                 httpClient,
                 mapper,
                 properties.userAgent(),
-                Duration.ofSeconds(3),
+                Duration.ofSeconds(20),
                 3,
                 Duration.ofMillis(300));
         HttpFetcher vendorHttp = new HttpFetcher(

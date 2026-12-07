@@ -1,5 +1,6 @@
 package dev.sdktui.fetch;
 
+import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -18,8 +19,22 @@ import java.time.Duration;
 import java.util.HexFormat;
 import java.util.Objects;
 import java.util.concurrent.CancellationException;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
-/** Streams a file to disk, verifies it and atomically moves it into place. */
+/**
+ * Streams a file to disk, verifies it and atomically moves it into place.
+ *
+ * <p>The configured request timeout is an idle timeout: it bounds the wait for
+ * the first response byte and the longest pause while the body is streaming.
+ * It does not cap the total transfer time, so large archives still download on
+ * slow connections.</p>
+ */
 public final class Downloader {
 
     private static final int BUFFER_SIZE = 64 * 1024;
@@ -30,6 +45,11 @@ public final class Downloader {
     private final Duration requestTimeout;
     private final int maxAttempts;
     private final Duration retryDelay;
+    private final ScheduledExecutorService watchdog = Executors.newSingleThreadScheduledExecutor(runnable -> {
+        Thread thread = new Thread(runnable, "sdktui-download-watchdog");
+        thread.setDaemon(true);
+        return thread;
+    });
 
     public Downloader(HttpClient client, String userAgent) {
         this(client, userAgent, Duration.ofSeconds(60), 3, Duration.ofMillis(500));
@@ -108,19 +128,11 @@ public final class Downloader {
 
             HttpRequest request = HttpRequest.newBuilder(uri)
                     .GET()
-                    .timeout(requestTimeout)
                     .header("User-Agent", userAgent)
                     .header("Accept", "application/octet-stream")
                     .build();
 
-            HttpResponse<InputStream> response;
-            try {
-                response = client.send(request, HttpResponse.BodyHandlers.ofInputStream());
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                throw new FetchException("download interrupted", e, false);
-            }
-
+            HttpResponse<InputStream> response = send(request);
             int status = response.statusCode();
             if (status != 200) {
                 String body = readLimited(response.body(), 1024);
@@ -145,7 +157,8 @@ public final class Downloader {
             long lastReport = 0;
             progress.onProgress(new ProgressEvent("download", 0, total, filename));
 
-            try (InputStream in = response.body();
+            try (InputStream in = new IdleTimeoutInputStream(
+                            response.body(), watchdog, requestTimeout.toMillis());
                     OutputStream out = Files.newOutputStream(
                             part,
                             StandardOpenOption.CREATE,
@@ -202,6 +215,32 @@ public final class Downloader {
         }
     }
 
+    private HttpResponse<InputStream> send(HttpRequest request) throws IOException {
+        CompletableFuture<HttpResponse<InputStream>> future =
+                client.sendAsync(request, HttpResponse.BodyHandlers.ofInputStream());
+        try {
+            return future.orTimeout(requestTimeout.toMillis(), TimeUnit.MILLISECONDS).get();
+        } catch (InterruptedException e) {
+            future.cancel(true);
+            Thread.currentThread().interrupt();
+            throw new FetchException("download interrupted", e, false);
+        } catch (ExecutionException e) {
+            future.cancel(true);
+            Throwable cause = e.getCause();
+            if (cause instanceof TimeoutException) {
+                throw new FetchException(
+                        "no response within " + requestTimeout.toMillis() + " ms", cause, true);
+            }
+            if (cause instanceof IOException io) {
+                throw io;
+            }
+            if (cause instanceof RuntimeException runtime) {
+                throw runtime;
+            }
+            throw new FetchException("download failed", cause, true);
+        }
+    }
+
     private static void moveAtomic(Path source, Path target) throws IOException {
         try {
             Files.move(source, target,
@@ -227,6 +266,79 @@ public final class Downloader {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new FetchException("download interrupted", e, false);
+        }
+    }
+
+    /**
+     * Wraps the response stream and aborts it when no bytes arrive within the
+     * idle timeout. Closing the streaming body unblocks the pending read.
+     */
+    private static final class IdleTimeoutInputStream extends FilterInputStream {
+
+        private final ScheduledExecutorService scheduler;
+        private final long timeoutMillis;
+        private volatile ScheduledFuture<?> timer;
+        private volatile boolean timedOut;
+
+        IdleTimeoutInputStream(
+                InputStream in, ScheduledExecutorService scheduler, long timeoutMillis) {
+            super(in);
+            this.scheduler = scheduler;
+            this.timeoutMillis = Math.max(1, timeoutMillis);
+        }
+
+        @Override
+        public int read() throws IOException {
+            return readWithWatchdog(in::read);
+        }
+
+        @Override
+        public int read(byte[] buffer, int offset, int length) throws IOException {
+            return readWithWatchdog(() -> in.read(buffer, offset, length));
+        }
+
+        private int readWithWatchdog(ReadOperation operation) throws IOException {
+            timedOut = false;
+            timer = scheduler.schedule(this::abort, timeoutMillis, TimeUnit.MILLISECONDS);
+            try {
+                int result = operation.read();
+                if (timedOut) {
+                    throw stalledError(null);
+                }
+                return result;
+            } catch (IOException e) {
+                if (timedOut && !(e instanceof FetchException)) {
+                    throw stalledError(e);
+                }
+                throw e;
+            } finally {
+                ScheduledFuture<?> pending = timer;
+                timer = null;
+                if (pending != null) {
+                    pending.cancel(false);
+                }
+            }
+        }
+
+        private FetchException stalledError(Throwable cause) {
+            String message = "download stalled for more than " + timeoutMillis + " ms";
+            return cause == null
+                    ? new FetchException(message, true)
+                    : new FetchException(message, cause, true);
+        }
+
+        private void abort() {
+            timedOut = true;
+            try {
+                in.close();
+            } catch (IOException ignored) {
+                // The pending read reports the stall.
+            }
+        }
+
+        @FunctionalInterface
+        private interface ReadOperation {
+            int read() throws IOException;
         }
     }
 }

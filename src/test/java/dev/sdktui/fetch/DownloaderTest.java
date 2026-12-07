@@ -197,6 +197,58 @@ class DownloaderTest {
         assertThat(destination.resolveSibling("file.bin.part")).doesNotExist();
     }
 
+    @Test
+    void keepsDownloadingWhenTotalTimeExceedsRequestTimeout() throws Exception {
+        byte[] data = "slow but steady".getBytes(StandardCharsets.UTF_8);
+        URI uri = serveDynamic(exchange -> {
+            exchange.sendResponseHeaders(200, data.length);
+            try (OutputStream out = exchange.getResponseBody()) {
+                for (byte value : data) {
+                    out.write(value);
+                    out.flush();
+                    pause(100);
+                }
+            }
+        });
+        Path destination = tmp.resolve("slow/file.bin");
+        Downloader slow = new Downloader(
+                client, "sdktui/test", Duration.ofMillis(300), 1, Duration.ofMillis(5));
+
+        slow.download(uri, destination, ChecksumSpec.none(), data.length,
+                new CancellationToken(), ProgressListener.NOOP);
+
+        assertThat(Files.readAllBytes(destination)).isEqualTo(data);
+    }
+
+    @Test
+    void failsWhenTheBodyStallsLongerThanTheRequestTimeout() throws Exception {
+        URI uri = serveDynamic(exchange -> {
+            exchange.sendResponseHeaders(200, 1024);
+            try (OutputStream out = exchange.getResponseBody()) {
+                out.write(new byte[128]);
+                out.flush();
+                pause(2_000);
+                out.write(new byte[896]);
+            }
+        });
+        Path destination = tmp.resolve("stalled/file.bin");
+        Downloader slow = new Downloader(
+                client, "sdktui/test", Duration.ofMillis(300), 1, Duration.ofMillis(5));
+
+        assertThatThrownBy(() -> slow.download(
+                uri,
+                destination,
+                ChecksumSpec.none(),
+                1024,
+                new CancellationToken(),
+                ProgressListener.NOOP))
+                .isInstanceOfSatisfying(FetchException.class,
+                        e -> assertThat(e.retryable()).isTrue());
+
+        assertThat(destination).doesNotExist();
+        assertThat(destination.resolveSibling("file.bin.part")).doesNotExist();
+    }
+
     private Downloader downloader() {
         return new Downloader(
                 client,
@@ -204,6 +256,14 @@ class DownloaderTest {
                 Duration.ofSeconds(5),
                 3,
                 Duration.ofMillis(5));
+    }
+
+    private static void pause(long millis) {
+        try {
+            Thread.sleep(millis);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     private URI serve(byte[] data, int status) throws IOException {

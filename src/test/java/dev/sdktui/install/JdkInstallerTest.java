@@ -112,6 +112,18 @@ class JdkInstallerTest {
     }
 
     @Test
+    void plansSelectedPackageWithoutSearchingAgain() throws Exception {
+        configure(serveArchive() + "/jdk.zip", sha256, "sha256", null);
+        JdkPackage selected = catalog.packages.getFirst();
+
+        JdkPlan plan = installer.plan(selected);
+
+        assertThat(plan.id()).isEqualTo("temurin-21.0.1+1");
+        assertThat(plan.pkg()).isSameAs(selected);
+        assertThat(catalog.requests).isEmpty();
+    }
+
+    @Test
     void installsArchiveAndWritesMeta() throws Exception {
         configure(serveArchive() + "/jdk.zip", sha256, "sha256", null);
         JdkPlan plan = installer.plan(new InstallRequest("temurin", "21", false, null));
