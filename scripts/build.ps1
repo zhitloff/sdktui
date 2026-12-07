@@ -8,7 +8,13 @@ Set-Location (Split-Path $PSScriptRoot -Parent)
 
 function Test-Java27([string]$Java) {
     if (-not (Test-Path $Java)) { return $false }
-    $output = & $Java -version 2>&1 | Out-String
+    $previous = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        $output = & $Java -version 2>&1 | Out-String
+    } finally {
+        $ErrorActionPreference = $previous
+    }
     return $output -match 'version "27'
 }
 
@@ -41,5 +47,12 @@ if (-not $java -or -not (Test-Java27 $java)) {
     throw 'Java 27 is required. Set JAVA_HOME to a JDK 27 installation.'
 }
 
-& (Join-Path $PSScriptRoot '..\mvnw.cmd') @MavenArgs
-exit $LASTEXITCODE
+$previousErrorAction = $ErrorActionPreference
+$ErrorActionPreference = 'Continue'
+try {
+    & (Join-Path $PSScriptRoot '..\mvnw.cmd') @MavenArgs
+    $code = $LASTEXITCODE
+} finally {
+    $ErrorActionPreference = $previousErrorAction
+}
+exit $code

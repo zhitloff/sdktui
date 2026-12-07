@@ -8,7 +8,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 import com.googlecode.lanterna.input.KeyStroke;
 import com.googlecode.lanterna.screen.Screen;
-import com.googlecode.lanterna.terminal.DefaultTerminalFactory;
+import com.googlecode.lanterna.screen.TerminalScreen;
+import com.googlecode.lanterna.terminal.Terminal;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 
@@ -29,27 +30,36 @@ public final class TuiRunner implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) throws Exception {
-        Screen screen;
+        Terminal terminal;
         try {
-            screen = new DefaultTerminalFactory()
-                    .setTerminalEmulatorTitle("sdktui")
-                    .createScreen();
+            terminal = Terminals.createTerminal();
         } catch (IOException | RuntimeException e) {
             throw new TuiUnavailableException("sdktui requires an interactive terminal", e);
         }
 
-        try (Screen active = screen) {
+        Screen screen = new TerminalScreen(terminal);
+        boolean started = false;
+        try {
             try {
-                active.startScreen();
+                screen.startScreen();
             } catch (IOException e) {
                 throw new TuiUnavailableException("sdktui requires an interactive terminal", e);
             }
-            try {
-                loop(active);
-            } finally {
-                active.stopScreen();
-            }
+            started = true;
+            loop(screen);
         } finally {
+            if (started) {
+                try {
+                    screen.stopScreen();
+                } catch (IOException ignored) {
+                    // The terminal is being closed anyway.
+                }
+            }
+            try {
+                terminal.close();
+            } catch (IOException ignored) {
+                // Best effort: the process is exiting.
+            }
             effects.close();
         }
     }

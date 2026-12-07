@@ -55,8 +55,13 @@ public class SdktuiApplication {
                 .run(springArgs.toArray(String[]::new))) {
             return 0;
         } catch (Exception e) {
-            if (hasCause(e, TuiUnavailableException.class)) {
+            Throwable unavailable = findCause(e, TuiUnavailableException.class);
+            if (unavailable != null) {
                 err.println("sdktui: sdktui requires an interactive terminal");
+                Throwable cause = unavailable.getCause();
+                if (cause != null && cause.getMessage() != null && !cause.getMessage().isBlank()) {
+                    err.println("sdktui: " + cause.getMessage());
+                }
                 return 2;
             }
             err.println("sdktui: failed to start: " + e.getMessage());
@@ -65,13 +70,17 @@ public class SdktuiApplication {
     }
 
     static boolean hasCause(Throwable error, Class<? extends Throwable> type) {
+        return findCause(error, type) != null;
+    }
+
+    static Throwable findCause(Throwable error, Class<? extends Throwable> type) {
         Throwable current = error;
         while (current != null) {
             if (type.isInstance(current)) {
-                return true;
+                return current;
             }
             current = current.getCause();
         }
-        return false;
+        return null;
     }
 }

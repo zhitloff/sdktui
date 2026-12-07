@@ -7,6 +7,10 @@ TUI-менеджер версий **JDK, Apache Maven и Gradle**. Единст�
 В дистрибутив входит **jlink-runtime Java 27**, поэтому системная Java для
 запуска не нужна.
 
+На Windows интерфейс работает в **Windows Terminal, PowerShell или cmd.exe**
+(Windows 10 или новее): для ввода и вывода используется нативный консольный API
+через JNA. В Git Bash/MINGW используется Cygwin-совместимый терминал Lanterna.
+
 ![sdktui](screenshot.png)
 
 ## Возможности
