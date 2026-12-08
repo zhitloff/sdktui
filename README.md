@@ -3,13 +3,15 @@
 TUI-менеджер версий **JDK, Apache Maven и Gradle**. Единственный режим работы —
 полноэкранный терминальный интерфейс; CLI-команд `install/use/default/list` нет.
 
-Проект написан на **Java 27** и **Spring Boot 4.2**, TUI — на Lanterna 3.1.5.
+Проект написан на **Java 27** и **Spring Boot 4.2**, TUI — на Lanterna 3.1.5,
+терминальный ввод-вывод — на JLine 4.7.1.
 В дистрибутив входит **jlink-runtime Java 27**, поэтому системная Java для
 запуска не нужна.
 
-На Windows интерфейс работает в **Windows Terminal, PowerShell или cmd.exe**
-(Windows 10 или новее): для ввода и вывода используется нативный консольный API
-через JNA. В Git Bash/MINGW используется Cygwin-совместимый терминал Lanterna.
+Интерфейс работает в **Windows Terminal, PowerShell и cmd.exe** (Windows 10
+или новее), а также в терминалах Linux, macOS, Git Bash и MINGW: JLine сам
+выбирает подходящий консольный backend. Отдельного кода под конкретную ОС в
+проекте нет.
 
 ![sdktui](screenshot.png)
 

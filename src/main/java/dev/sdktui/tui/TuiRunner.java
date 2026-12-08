@@ -33,7 +33,7 @@ public final class TuiRunner implements ApplicationRunner {
         Terminal terminal;
         try {
             terminal = Terminals.createTerminal();
-        } catch (IOException | RuntimeException e) {
+        } catch (IOException | RuntimeException | LinkageError e) {
             throw new TuiUnavailableException("sdktui requires an interactive terminal", e);
         }
 
