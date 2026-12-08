@@ -48,6 +48,7 @@ public final class TestEnvSupport {
     public static final class MemoryEnvStore implements EnvStore {
         public final Map<String, EnvValue> values = new HashMap<>();
         public final boolean persistent;
+        public int commits;
 
         public MemoryEnvStore(boolean persistent) {
             this.persistent = persistent;
@@ -66,6 +67,11 @@ public final class TestEnvSupport {
         @Override
         public void delete(String name) {
             values.remove(name);
+        }
+
+        @Override
+        public void commit() {
+            commits++;
         }
 
         @Override

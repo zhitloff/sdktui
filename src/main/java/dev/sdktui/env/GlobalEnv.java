@@ -76,6 +76,7 @@ public final class GlobalEnv {
             if (!updated.equals(path.value())) {
                 env.write("Path", updated, kind);
             }
+            commitEnvironment();
         }
         return inspect();
     }
@@ -119,6 +120,7 @@ public final class GlobalEnv {
             } catch (IOException e) {
                 errors.add(e);
             }
+            commitEnvironment();
         }
 
         try {
@@ -169,6 +171,15 @@ public final class GlobalEnv {
     public void save(State state) {
         paths.ensure();
         json.writeAtomic(paths.globalFile(), state);
+    }
+
+    private void commitEnvironment() {
+        try {
+            env.commit();
+        } catch (IOException ignored) {
+            // The persistent values are already stored; notifying running
+            // shells is best effort.
+        }
     }
 
     private static void throwIfErrors(List<IOException> errors) throws IOException {

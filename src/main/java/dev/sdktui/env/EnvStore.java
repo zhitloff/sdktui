@@ -11,6 +11,14 @@ public interface EnvStore {
 
     void delete(String name) throws IOException;
 
+    /**
+     * Notifies the operating system that persistent variables have changed, so
+     * newly started processes pick up the new values. Implementations should
+     * treat this as best effort.
+     */
+    default void commit() throws IOException {
+    }
+
     /** True when write/delete persist beyond the current process. */
     boolean persistent();
 }

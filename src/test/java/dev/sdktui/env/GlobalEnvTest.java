@@ -47,6 +47,7 @@ class GlobalEnvTest {
 
         assertThat(links.target(paths.currentHome())).isEmpty();
         assertThat(paths.globalFile()).doesNotExist();
+        assertThat(env.commits).isZero();
     }
 
     @Test
@@ -73,6 +74,7 @@ class GlobalEnvTest {
 
         assertThat(env.read("JAVA_HOME").value()).isEqualTo("C:\\Old");
         assertThat(env.read("Path").value()).isEqualTo("C:\\Windows;C:\\Tools");
+        assertThat(env.commits).isEqualTo(2);
     }
 
     @Test

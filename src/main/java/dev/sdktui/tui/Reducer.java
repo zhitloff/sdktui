@@ -798,7 +798,10 @@ public final class Reducer {
         if (event.error() != null) {
             next = next.withStatus("Default update failed: " + message(event.error()), true);
         } else {
-            next = next.withStatus("Default set to " + event.id(), false);
+            String change = event.id() == null || event.id().isBlank()
+                    ? "Default cleared"
+                    : "Default set to " + event.id();
+            next = next.withStatus(change + "; restart terminal to apply", false);
         }
         return new Transition(next, reloadAfterChange(next, event.tab(), false));
     }

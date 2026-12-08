@@ -45,6 +45,7 @@ class ToolEnvTest {
 
         assertThat(links.target(paths.currentTool("maven"))).isEmpty();
         assertThat(tools.inspect("maven").enabled()).isFalse();
+        assertThat(env.commits).isZero();
     }
 
     @Test
@@ -73,6 +74,7 @@ class ToolEnvTest {
         assertThat(env.read("MAVEN_HOME").value()).isEqualTo("C:\\OldMaven");
         assertThat(env.read("M2_HOME").value()).isEqualTo("C:\\OldM2");
         assertThat(env.read("Path").value()).isEqualTo("C:\\Windows");
+        assertThat(env.commits).isEqualTo(2);
     }
 
     @Test

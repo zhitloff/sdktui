@@ -14,6 +14,7 @@ import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 
 import dev.sdktui.config.SdktuiProperties;
+import dev.sdktui.env.ShellIntegration;
 
 /** Runs the full-screen event loop until the user quits. */
 public final class TuiRunner implements ApplicationRunner {
@@ -21,15 +22,27 @@ public final class TuiRunner implements ApplicationRunner {
     private final EffectExecutor effects;
     private final Renderer renderer;
     private final SdktuiProperties properties;
+    private final ShellIntegration shells;
 
-    public TuiRunner(EffectExecutor effects, Renderer renderer, SdktuiProperties properties) {
+    public TuiRunner(
+            EffectExecutor effects,
+            Renderer renderer,
+            SdktuiProperties properties,
+            ShellIntegration shells) {
         this.effects = effects;
         this.renderer = renderer;
         this.properties = properties;
+        this.shells = shells;
     }
 
     @Override
     public void run(ApplicationArguments args) throws Exception {
+        try {
+            shells.writeEnvScripts();
+        } catch (IOException ignored) {
+            // Shell scripts are a convenience; the TUI can still run.
+        }
+
         Terminal terminal;
         try {
             terminal = Terminals.createTerminal();

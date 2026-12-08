@@ -417,21 +417,22 @@ public final class ShellIntegration {
         String home = paths.home().toString();
         return """
                 set "SDKTUI_SHELL=cmd"
-                if exist "%s\\current\\" (
-                    set "JAVA_HOME=%s\\current"
-                    set "SDKTUI_JAVA_HOME=%%JAVA_HOME%%"
-                    set "PATH=%%JAVA_HOME%%\\bin;%%PATH%%"
-                )
-                if exist "%s\\current-maven\\" (
-                    set "MAVEN_HOME=%s\\current-maven"
-                    set "M2_HOME=%%MAVEN_HOME%%"
-                    set "PATH=%%MAVEN_HOME%%\\bin;%%PATH%%"
-                )
-                if exist "%s\\current-gradle\\" (
-                    set "GRADLE_HOME=%s\\current-gradle"
-                    set "PATH=%%GRADLE_HOME%%\\bin;%%PATH%%"
-                )
-                """.formatted(home, home, home, home, home, home);
+                set "SDKTUI_HOME=%s"
+                if not exist "%s\\current\\" goto sdktui_env_no_java
+                set "JAVA_HOME=%s\\current"
+                set "SDKTUI_JAVA_HOME=%%JAVA_HOME%%"
+                set "PATH=%%JAVA_HOME%%\\bin;%%PATH%%"
+                :sdktui_env_no_java
+                if not exist "%s\\current-maven\\" goto sdktui_env_no_maven
+                set "MAVEN_HOME=%s\\current-maven"
+                set "M2_HOME=%%MAVEN_HOME%%"
+                set "PATH=%%MAVEN_HOME%%\\bin;%%PATH%%"
+                :sdktui_env_no_maven
+                if not exist "%s\\current-gradle\\" goto sdktui_env_no_gradle
+                set "GRADLE_HOME=%s\\current-gradle"
+                set "PATH=%%GRADLE_HOME%%\\bin;%%PATH%%"
+                :sdktui_env_no_gradle
+                """.formatted(home, home, home, home, home, home, home);
     }
 
     private String renderActivateCmd() {

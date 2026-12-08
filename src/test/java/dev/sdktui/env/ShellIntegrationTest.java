@@ -59,6 +59,7 @@ class ShellIntegrationTest {
         String script = integration.generateEnv(Shell.CMD);
 
         assertThat(script)
+                .contains("set \"SDKTUI_HOME=")
                 .contains("set \"JAVA_HOME=")
                 .contains("current")
                 .contains("MAVEN_HOME")

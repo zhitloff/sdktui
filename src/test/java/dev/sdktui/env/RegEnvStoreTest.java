@@ -3,7 +3,9 @@ package dev.sdktui.env;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.List;
 import java.util.function.Function;
 import org.junit.jupiter.api.Test;
@@ -40,6 +42,24 @@ class RegEnvStoreTest {
         RegEnvStore store = new RegEnvStore(new FakeRunner(command -> new ProcessResult(1, "", "")));
 
         assertThat(store.read("JAVA_HOME").present()).isFalse();
+    }
+
+    @Test
+    void broadcastsEnvironmentChanges() throws Exception {
+        FakeRunner runner = new FakeRunner(command -> new ProcessResult(0, "", ""));
+        RegEnvStore store = new RegEnvStore(runner);
+
+        store.commit();
+
+        assertThat(runner.commands).hasSize(1);
+        List<String> command = runner.commands.getFirst();
+        assertThat(command.getFirst()).contains("powershell");
+        String script = new String(
+                Base64.getDecoder().decode(command.getLast()),
+                StandardCharsets.UTF_16LE);
+        assertThat(script)
+                .contains("SendMessageTimeout")
+                .contains("'Environment'");
     }
 
     @Test

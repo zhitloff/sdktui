@@ -231,7 +231,17 @@ TUI не может изменить окружение родительског
 
 `env.sh`/`env.ps1` выставляют `JAVA_HOME`, `MAVEN_HOME`, `M2_HOME`,
 `GRADLE_HOME` и добавляют их `bin` в `PATH`. Для `cmd.exe` используйте
-`%USERPROFILE%\.sdktui\shell\env.cmd` и `call activate.cmd` вручную.
+`%USERPROFILE%\.sdktui\shell\env.cmd`:
+
+```cmd
+call "%USERPROFILE%\.sdktui\shell\env.cmd"
+```
+
+На Windows уже открытый терминал сохраняет старое окружение. После смены
+default sdktui обновляет `HKCU\Environment` и рассылает `WM_SETTINGCHANGE`,
+поэтому новые процессы подхватывают значения автоматически. Если текущий
+`cmd.exe` всё ещё видит старые переменные, выполните `call` выше или откройте
+новый терминал.
 
 ## Каталоги JDK
 

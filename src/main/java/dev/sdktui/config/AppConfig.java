@@ -418,7 +418,10 @@ public class AppConfig {
 
     @Bean
     public TuiRunner tuiRunner(
-            EffectExecutor effectExecutor, Renderer renderer, SdktuiProperties properties) {
-        return new TuiRunner(effectExecutor, renderer, properties);
+            EffectExecutor effectExecutor,
+            Renderer renderer,
+            SdktuiProperties properties,
+            ShellIntegration shells) {
+        return new TuiRunner(effectExecutor, renderer, properties, shells);
     }
 }

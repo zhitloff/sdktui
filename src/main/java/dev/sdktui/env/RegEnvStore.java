@@ -1,6 +1,10 @@
 package dev.sdktui.env;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Base64;
 import java.util.List;
 import java.util.Objects;
 import java.util.regex.Matcher;
@@ -12,6 +16,11 @@ public final class RegEnvStore implements EnvStore {
     private static final String KEY = "HKCU\\Environment";
     private static final Pattern VALUE_LINE =
             Pattern.compile("^\\s*(\\S+)\\s+(REG_[A-Z_]+)\\s+(.*)$");
+    private static final String BROADCAST_SCRIPT = """
+            Add-Type -Namespace Sdktui -Name EnvironmentBroadcast -MemberDefinition '[DllImport("user32.dll", SetLastError = true, CharSet = CharSet.Auto)] public static extern IntPtr SendMessageTimeout(IntPtr hWnd, uint Msg, UIntPtr wParam, string lParam, uint fuFlags, uint uTimeout, out UIntPtr lpdwResult);'
+            $result = [UIntPtr]::Zero
+            [Sdktui.EnvironmentBroadcast]::SendMessageTimeout([IntPtr]0xffff, 0x001A, [UIntPtr]::Zero, 'Environment', 2, 5000, [ref]$result) | Out-Null
+            """;
 
     private final ProcessRunner runner;
 
@@ -54,8 +63,31 @@ public final class RegEnvStore implements EnvStore {
     }
 
     @Override
+    public void commit() {
+        try {
+            String encoded = Base64.getEncoder()
+                    .encodeToString(BROADCAST_SCRIPT.getBytes(StandardCharsets.UTF_16LE));
+            runner.run(List.of(
+                    powershell(),
+                    "-NoProfile",
+                    "-NonInteractive",
+                    "-ExecutionPolicy", "Bypass",
+                    "-EncodedCommand", encoded));
+        } catch (IOException ignored) {
+            // Notifying existing shells is best effort; the registry values
+            // are already stored and will be used by processes started later.
+        }
+    }
+
+    @Override
     public boolean persistent() {
         return true;
+    }
+
+    private static String powershell() {
+        String root = System.getenv().getOrDefault("SystemRoot", "C:\\Windows");
+        Path executable = Path.of(root, "System32", "WindowsPowerShell", "v1.0", "powershell.exe");
+        return Files.isRegularFile(executable) ? executable.toString() : "powershell";
     }
 
 }

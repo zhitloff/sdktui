@@ -77,6 +77,7 @@ public final class ToolEnv {
             if (!updated.equals(path.value())) {
                 env.write("Path", updated, kind);
             }
+            commitEnvironment();
         }
         return inspect(tool.id());
     }
@@ -124,6 +125,7 @@ public final class ToolEnv {
                     errors.add(e);
                 }
             }
+            commitEnvironment();
         }
 
         Map<String, ToolState> tools = new LinkedHashMap<>(file.tools());
@@ -192,6 +194,15 @@ public final class ToolEnv {
         names.add(tool.homeEnv());
         names.addAll(tool.extraEnv());
         return names;
+    }
+
+    private void commitEnvironment() {
+        try {
+            env.commit();
+        } catch (IOException ignored) {
+            // The persistent values are already stored; notifying running
+            // shells is best effort.
+        }
     }
 
     private static void throwIfErrors(List<IOException> errors) throws IOException {

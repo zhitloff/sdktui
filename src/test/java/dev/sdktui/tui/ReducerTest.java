@@ -129,6 +129,17 @@ class ReducerTest {
     }
 
     @Test
+    void suggestsRestartingTerminalAfterDefaultChange() {
+        AppState state = AppState.initial(false);
+
+        AppState updated = Reducer.reduce(state, new Event.DefaultFinished(Tab.JDK, "temurin", null)).state();
+
+        assertThat(updated.status())
+                .contains("temurin")
+                .contains("restart terminal");
+    }
+
+    @Test
     void confirmsJdkUninstall() {
         AppState state = AppState.initial(false)
                 .withJdk(JdkState.empty().withInstalled(List.of(jdk("a"))))
