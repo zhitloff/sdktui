@@ -13,6 +13,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.shell.jline.tui.component.view.TerminalUIBuilder;
 
 import dev.sdktui.archive.ArchiveExtractor;
 import dev.sdktui.catalog.AdoptiumJdkCatalog;
@@ -416,12 +418,12 @@ public class AppConfig {
                 platform);
     }
 
-    @Bean
+    @Bean(name = {"tuiRunner", "springShellApplicationRunner"})
     public TuiRunner tuiRunner(
-            EffectExecutor effectExecutor,
-            Renderer renderer,
-            SdktuiProperties properties,
-            ShellIntegration shells) {
-        return new TuiRunner(effectExecutor, renderer, properties, shells);
+            ObjectProvider<TerminalUIBuilder> builders,
+            JdkStore jdks,
+            ConfigStore configs,
+            JdkCatalog jdkCatalog) {
+        return new TuiRunner(builders, jdks, configs, jdkCatalog);
     }
 }

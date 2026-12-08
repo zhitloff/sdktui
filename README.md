@@ -3,8 +3,9 @@
 TUI-менеджер версий **JDK, Apache Maven и Gradle**. Единственный режим работы —
 полноэкранный терминальный интерфейс; CLI-команд `install/use/default/list` нет.
 
-Проект написан на **Java 27** и **Spring Boot 4.2**, TUI — на Lanterna 3.1.5,
-терминальный ввод-вывод — на JLine 4.7.1.
+Проект написан на **Java 27** и **Spring Boot 4.2**. В этой ветке UI собран на
+**Spring Shell Terminal UI 4.0.4** и JLine 3.30.17; это экспериментальный
+PoC, основная реализация остаётся в `master` на Lanterna.
 В дистрибутив входит **jlink-runtime Java 27**, поэтому системная Java для
 запуска не нужна.
 
@@ -12,6 +13,8 @@ TUI-менеджер версий **JDK, Apache Maven и Gradle**. Единст�
 или новее), а также в терминалах Linux, macOS, Git Bash и MINGW: JLine сам
 выбирает подходящий консольный backend. Отдельного кода под конкретную ОС в
 проекте нет.
+
+Подробности PoC: [docs/spring-shell-poc.md](docs/spring-shell-poc.md).
 
 ![sdktui](screenshot.png)
 

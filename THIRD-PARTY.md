@@ -6,7 +6,11 @@ sdktui bundles the following components in its distribution:
 |---|---|---|
 | Spring Boot / Spring Framework | 4.2.x / 7.1.x | Apache License 2.0 |
 | Lanterna | 3.1.5 | GNU Lesser General Public License 3.0 |
-| JLine (`jline-terminal`, `jline-native`, FFM/JNI providers) | 4.7.1 | BSD 3-Clause |
+| Spring Shell (`spring-shell-*`) | 4.0.4 | Apache License 2.0 |
+| JLine (`jline`, `jline-terminal`, FFM provider) | 3.30.17 | BSD 3-Clause |
+| Reactor Core | 3.9.0 | Apache License 2.0 |
+| ANTLR runtime / ST4 | 3.5.3 / 4.3.4 | BSD 3-Clause |
+| Hibernate Validator / Jakarta Validation | 9.1.6 / 3.1.1 | Apache License 2.0 / EPL 2.0 |
 | Apache Commons Compress | 1.28.0 | Apache License 2.0 |
 | Jackson | 3.x | Apache License 2.0 |
 | SLF4J / Logback | 2.x / 1.5.x | MIT / EPL-1.0 |

@@ -13,7 +13,7 @@
 
     <groupId>dev.sdktui</groupId>
     <artifactId>sdktui</artifactId>
-    <version>0.19.0</version>
+    <version>0.20.0</version>
     <name>sdktui</name>
     <description>TUI manager for JDK, Maven and Gradle versions</description>
     <url>https://github.com/zhitloff/sdktui</url>
@@ -31,7 +31,7 @@
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
 
         <lanterna.version>3.1.5</lanterna.version>
-        <jline.version>4.7.1</jline.version>
+        <spring-shell.version>4.0.4</spring-shell.version>
         <commons-compress.version>1.28.0</commons-compress.version>
 
         <maven-compiler-plugin.version>3.15.0</maven-compiler-plugin.version>
@@ -61,21 +61,9 @@
         </dependency>
 
         <dependency>
-            <groupId>org.jline</groupId>
-            <artifactId>jline-terminal</artifactId>
-            <version>${jline.version}</version>
-        </dependency>
-
-        <dependency>
-            <groupId>org.jline</groupId>
-            <artifactId>jline-terminal-ffm</artifactId>
-            <version>${jline.version}</version>
-        </dependency>
-
-        <dependency>
-            <groupId>org.jline</groupId>
-            <artifactId>jline-terminal-jni</artifactId>
-            <version>${jline.version}</version>
+            <groupId>org.springframework.shell</groupId>
+            <artifactId>spring-shell-starter-ffm</artifactId>
+            <version>${spring-shell.version}</version>
         </dependency>
 
         <dependency>
